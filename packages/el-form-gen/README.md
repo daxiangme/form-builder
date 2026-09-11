@@ -20,6 +20,14 @@ pnpm add el-form-gen
 pnpm add el-form-gen vue element-plus
 ```
 
+从 `0.4.0` 升到当前版本：
+
+```bash
+pnpm add el-form-gen@0.5.0
+```
+
+破坏性变更与迁移步骤见[版本日志](./CHANGELOG.md)。采集字段见[采集组件](../../docs/guide/capture.md)。
+
 按需宿主（`unplugin-vue-components` 等）只需引入包自身样式。入口会副作用导入所用 Element Plus 组件的 `style/css`，宿主已有的 `--el-*` 变量和全局 `.el-*` 补丁会作用在设计器上，**不必**全量 `element-plus/dist/index.css`，也**不必** `app.use(ElementPlus)`：
 
 ```ts
