@@ -1,5 +1,5 @@
 <template>
-  <div v-if="initializationError" class="daxiang-form">
+  <div v-if="initializationError" class="dx-form">
     <ElEmpty :description="initializationError" />
   </div>
   <DesignerSessionForm
@@ -94,7 +94,9 @@ function replaceSession(
       fieldRuntimePolicy: props.fieldRuntimePolicy,
       fieldRuntimePolicyFallback: props.fieldRuntimePolicyFallback,
       adapters: props.adapters,
+      pickerProviders: props.pickerProviders,
       adapterContext: props.adapterContext,
+      print: props.print,
     })
     identities = input.identities
     ownedSession.value = session
@@ -179,7 +181,7 @@ watch(
   },
 )
 watch(
-  [() => props.adapters, () => props.adapterContext],
+  [() => props.adapters, () => props.pickerProviders, () => props.adapterContext],
   () => {
     const value = ownedSession.value
       ? projectLegacyRuntimeValue(ownedSession.value.getSnapshot().value, identities)

@@ -318,7 +318,7 @@ function cloneValue<T>(value: T): T {
 .designer-global-advanced section {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .designer-global-advanced section > header {
@@ -326,23 +326,23 @@ function cloneValue<T>(value: T): T {
   align-items: center;
   justify-content: space-between;
   color: var(--el-text-color-secondary);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-global-advanced section > header > div {
   display: flex;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-global-advanced article {
   display: grid;
   align-items: center;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   background: var(--el-fill-color-extra-light);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--el-border-radius-base);
   grid-template-columns: repeat(4, minmax(120px, 1fr)) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-global-advanced article.is-data-source {
@@ -354,13 +354,13 @@ function cloneValue<T>(value: T): T {
 .designer-global-advanced__source-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(100px, 1fr)) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-global-advanced__mapping {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-global-advanced article.is-i18n {

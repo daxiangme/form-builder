@@ -60,7 +60,7 @@ const panelStyle = computed<CSSProperties>(() => ({
   display: flex;
   width: 100%;
   min-height: var(--designer-canvas-min-height, 640px);
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: color-mix(in srgb, var(--el-fill-color-light) 72%, transparent);
 }
 
@@ -104,7 +104,7 @@ const panelStyle = computed<CSSProperties>(() => ({
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   background: var(--el-bg-color);
 }
 
@@ -117,7 +117,7 @@ const panelStyle = computed<CSSProperties>(() => ({
 .designer-overlay-canvas-frame__header > div {
   display: flex;
   color: var(--el-text-color-secondary);
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
   pointer-events: none;
 }
 
@@ -134,7 +134,7 @@ const panelStyle = computed<CSSProperties>(() => ({
   min-width: 0;
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   overflow: hidden auto;
   overscroll-behavior: contain;
   background: var(--el-bg-color);
@@ -144,7 +144,7 @@ const panelStyle = computed<CSSProperties>(() => ({
   min-height: 60px;
   justify-content: flex-end;
   border-top: 1px solid var(--el-border-color-lighter);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
   pointer-events: none;
 }
 

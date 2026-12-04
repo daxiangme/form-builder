@@ -33,7 +33,7 @@ export interface DesignerEventRuntimeHost {
   validate?: () => Promise<boolean>
   submit?: () => Promise<void>
   reset?: () => void
-  print?: () => void
+  print?: (request?: import('./types').DesignerPrintRequest) => void
   message?: (message: string, level: 'SUCCESS' | 'INFO' | 'WARNING' | 'ERROR') => void
   openModule?: (moduleCode: string) => void
   confirmModule?: (moduleCode: string) => void | Promise<void>
@@ -256,7 +256,10 @@ async function executeAction(
   }
   if (step.actionType === 'PRINT') {
     if (!host.print) throw new Error('当前 Host 未提供打印能力')
-    host.print()
+    host.print({
+      templateCode:
+        typeof configuration.templateCode === 'string' ? configuration.templateCode : undefined,
+    })
     return
   }
   if (step.actionType === 'MESSAGE') {

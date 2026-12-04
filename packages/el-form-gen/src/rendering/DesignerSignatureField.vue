@@ -181,7 +181,7 @@ function restoreImage(value: string): void {
   min-height: 36px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   color: var(--el-text-color-secondary);
   border-top: 1px solid var(--el-border-color-lighter);
   font-size: 12px;

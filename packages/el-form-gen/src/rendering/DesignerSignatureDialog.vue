@@ -6,7 +6,7 @@
     width="min(640px, calc(100vw - 32px))"
     :radius="dialogRadius"
     max-height="calc(100vh - 48px)"
-    dialog-class="daxiang-form-signature-dialog"
+    dialog-class="dx-form-signature-dialog"
     confirm-text="确认"
     cancel-text="取消"
     :confirm-disabled="!draftValue"
@@ -139,7 +139,7 @@ async function reusePersonalSignature(): Promise<void> {
 </script>
 
 <style>
-.daxiang-form-signature-dialog .daxiang-form-modal__body {
+.dx-form-signature-dialog .dx-form-modal__body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -149,6 +149,6 @@ async function reusePersonalSignature(): Promise<void> {
 <style scoped>
 .designer-signature-dialog {
   display: grid;
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 </style>

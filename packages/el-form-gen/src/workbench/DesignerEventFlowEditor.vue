@@ -12,6 +12,7 @@
       :document="document"
       :selected-node-id="selectedNodeId"
       :capabilities="capabilities"
+      :catalogs="catalogs"
     />
   </DModal>
 </template>
@@ -20,7 +21,11 @@
 import { ref, watch } from 'vue'
 import DModal from '../infrastructure/FormModalShell.vue'
 import type { DesignerFieldBehaviorCapabilities } from '@daxiangme/form-core'
-import type { DesignerDocument, DesignerEventFlow } from '@daxiangme/form-core'
+import type {
+  DesignerDocument,
+  DesignerEventFlow,
+  FormDesignerCatalogs,
+} from '@daxiangme/form-core'
 import DesignerEventFlowWorkbench from './DesignerEventFlowWorkbench.vue'
 
 defineOptions({ name: 'DesignerEventFlowEditor' })
@@ -29,6 +34,7 @@ const props = defineProps<{
   document: DesignerDocument
   selectedNodeId: string
   capabilities: DesignerFieldBehaviorCapabilities
+  catalogs?: FormDesignerCatalogs
 }>()
 const emit = defineEmits<{ save: [flows: DesignerEventFlow[]] }>()
 const visibleModel = defineModel<boolean>({ default: false })

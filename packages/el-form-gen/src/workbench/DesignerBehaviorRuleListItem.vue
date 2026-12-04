@@ -66,14 +66,14 @@ defineEmits<{ click: []; toggle: []; copy: []; delete: []; 'move-up': []; 'move-
 .designer-behavior-rule-list-item {
   display: grid;
   align-items: start;
-  padding: var(--daxiang-form-space-2);
-  margin-bottom: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
+  margin-bottom: var(--dx-form-space-2);
   background: var(--el-fill-color-extra-light);
   border: 1px solid transparent;
   border-radius: var(--el-border-radius-base);
   cursor: pointer;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-behavior-rule-list-item.is-active {
@@ -103,7 +103,7 @@ defineEmits<{ click: []; toggle: []; copy: []; delete: []; 'move-up': []; 'move-
   display: flex;
   min-width: 0;
   grid-column: 1 / -1;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-behavior-rule-list-item__diagnostics {

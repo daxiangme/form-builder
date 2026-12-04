@@ -1,10 +1,10 @@
 <template>
   <div
-    class="daxiang-form daxiang-form-session"
+    class="dx-form dx-form-session"
     :class="[{ 'is-mobile': device === 'mobile', 'is-embedded': embedded }, controlRadius.class]"
     :style="controlRadius.style"
   >
-    <header v-if="showToolbarChrome" class="daxiang-form-session__toolbar">
+    <header v-if="showToolbarChrome" class="dx-form-session__toolbar">
       <div>
         <strong>{{ session.document.name }}</strong>
         <ElTag
@@ -33,7 +33,7 @@
     <template v-if="!overlayOnly">
       <div
         v-if="showActions('TOP')"
-        class="daxiang-form-session__actions is-pinned-top"
+        class="dx-form-session__actions is-pinned-top"
         :class="actionBarAlignClass"
       >
         <ElButton
@@ -42,11 +42,11 @@
           :type="button.action === 'SUBMIT' ? 'primary' : 'default'"
           :disabled="locked"
           :loading="button.action === 'SUBMIT' && snapshot.status === 'PREPARING'"
-          @click="runAction(button.action)"
+          @click="runAction(button)"
           >{{ button.label }}</ElButton
         >
       </div>
-      <div class="daxiang-form-session__body">
+      <div class="dx-form-session__body">
         <ElForm
           :label-position="labelPosition"
           :label-width="session.document.appearance.labelWidth"
@@ -76,7 +76,7 @@
       </div>
       <div
         v-if="showBottomActions"
-        class="daxiang-form-session__actions is-pinned-bottom"
+        class="dx-form-session__actions is-pinned-bottom"
         :class="actionBarAlignClass"
       >
         <ElButton
@@ -91,7 +91,7 @@
           :key="button.action"
           :type="button.action === 'SUBMIT' ? 'primary' : 'default'"
           :disabled="locked"
-          @click="runAction(button.action)"
+          @click="runAction(button)"
           >{{ button.label }}</ElButton
         >
         <ElButton
@@ -107,7 +107,7 @@
     <component
       :is="draftModule?.kind === 'DRAWER' ? ElDrawer : FormModalShell"
       :model-value="Boolean(draftSession)"
-      class="daxiang-form"
+      class="dx-form"
       :title="draftModule?.name ?? '编辑当前行'"
       :width="draftModule?.width ?? 800"
       :size="draftModule?.width ?? 800"
@@ -145,7 +145,7 @@
       :show-confirm="false"
       cancel-text="关闭"
     >
-      <div class="daxiang-form-session__issue-list">
+      <div class="dx-form-session__issue-list">
         <p v-for="(issue, index) in persistentIssues" :key="`${issue.code}-${index}`">
           <span>{{ issue.message }}</span>
           <ElButton
@@ -179,7 +179,7 @@ import { designerControlRadiusBind } from '../designer-radius-style'
 import DesignerGridFlowRow from './DesignerGridFlowRow.vue'
 import DesignerSessionNode from './DesignerSessionNode.vue'
 import { designerLayoutNodeOccupiesRuntimeGrid } from './runtime-grid'
-import { sessionSubmitKey } from './session-rendering-context'
+import { pickerProvidersKey, sessionSubmitKey } from './session-rendering-context'
 import FormModalShell from '../infrastructure/FormModalShell.vue'
 
 defineOptions({ name: 'DesignerSessionForm' })
@@ -393,16 +393,20 @@ async function submit() {
   }
 }
 provide(sessionSubmitKey, submit)
-function runAction(action: DesignerActionBarButton['action']) {
-  emit('action', action)
-  if (action === 'SUBMIT') void submit()
-  else if (action === 'RESET') {
+provide(pickerProvidersKey, () => props.session.pickerProviders)
+function runAction(button: DesignerActionBarButton) {
+  emit('action', button.action)
+  if (button.action === 'SUBMIT') void submit()
+  else if (button.action === 'RESET') {
     if (props.legacy) emit('legacy-reset')
     else {
       const result = props.session.reset()
       if (!result.ok) warn(result.issues[0]?.message ?? '当前不能重置')
     }
-  } else window.print()
+  } else if (button.action === 'PRINT') {
+    const result = props.session.print({ templateCode: button.templateCode })
+    if (!result.ok) warn(result.issues[0]?.message ?? '当前宿主未提供打印能力，打印已失败关闭')
+  }
 }
 async function resolveSubmission() {
   resolving.value = true
@@ -534,7 +538,7 @@ watch(
 </script>
 
 <style scoped>
-.daxiang-form.daxiang-form-session {
+.dx-form.dx-form-session {
   box-sizing: border-box;
   display: flex;
   width: 100%;
@@ -548,12 +552,12 @@ watch(
   flex-direction: column;
 }
 
-.daxiang-form.daxiang-form-session.is-mobile:not(.is-embedded) {
+.dx-form.dx-form-session.is-mobile:not(.is-embedded) {
   max-width: 390px;
   margin-inline: auto;
 }
 
-.daxiang-form.daxiang-form-session.is-embedded {
+.dx-form.dx-form-session.is-embedded {
   display: block;
   height: auto;
   max-height: none;
@@ -562,7 +566,7 @@ watch(
   overflow: visible;
 }
 
-.daxiang-form .daxiang-form-session__toolbar {
+.dx-form .dx-form-session__toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -572,52 +576,52 @@ watch(
   flex: 0 0 auto;
 }
 
-.daxiang-form .daxiang-form-session__toolbar > div {
+.dx-form .dx-form-session__toolbar > div {
   display: flex;
   gap: 12px;
   align-items: center;
 }
 
-.daxiang-form .daxiang-form-session__body {
+.dx-form .dx-form-session__body {
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
 }
 
-.daxiang-form.daxiang-form-session.is-embedded .daxiang-form-session__body {
+.dx-form.dx-form-session.is-embedded .dx-form-session__body {
   overflow: visible;
 }
 
-.daxiang-form .daxiang-form-session__actions {
+.dx-form .dx-form-session__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   flex: 0 0 auto;
 }
 
-.daxiang-form .daxiang-form-session__actions.is-pinned-top {
+.dx-form .dx-form-session__actions.is-pinned-top {
   padding-bottom: 12px;
 }
 
-.daxiang-form .daxiang-form-session__actions.is-pinned-bottom {
+.dx-form .dx-form-session__actions.is-pinned-bottom {
   padding-top: 12px;
   border-top: 1px solid var(--el-border-color-lighter);
   background: var(--el-bg-color);
 }
 
-.daxiang-form .daxiang-form-session__actions.is-align-left {
+.dx-form .dx-form-session__actions.is-align-left {
   justify-content: flex-start;
 }
 
-.daxiang-form .daxiang-form-session__actions.is-align-center {
+.dx-form .dx-form-session__actions.is-align-center {
   justify-content: center;
 }
 
-.daxiang-form .daxiang-form-session__actions.is-align-right {
+.dx-form .dx-form-session__actions.is-align-right {
   justify-content: flex-end;
 }
 
-.daxiang-form-session__issue-list p {
+.dx-form-session__issue-list p {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

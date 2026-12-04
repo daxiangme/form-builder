@@ -1,319 +1,334 @@
 <template>
-  <section class="daxiang-form form-designer-core">
-    <DesignerCommandBar
-      :can-undo="engine.canUndo.value"
-      :can-redo="engine.canRedo.value"
-      :viewport="viewport"
-      :zoom="zoom"
-      :grid-visible="gridVisible"
-      :density="commandBarDensity"
-      @update:viewport="viewport = $event"
-      @update:zoom="zoom = clampZoom($event)"
-      @toggle-grid="gridVisible = !gridVisible"
-      @fit="canvasRef?.fitToWidth()"
-      @equal-layout="openQuickGrid"
-      @batch-defaults="batchDefaultVisible = true"
-      @schema="schemaVisible = true"
-      @print="printPreview"
-      @undo="engine.undo"
-      @redo="engine.redo"
-      @import="openImportPicker"
-      @export="emit('export-request', currentDocument())"
-      @clear="clearDocument"
-      @preview="openPreview"
-      @save="emit('save-request', currentDocument())"
-    >
-      <template v-if="$slots['header-leading']" #leading>
-        <slot
-          name="header-leading"
-          :document-name="engine.document.value.name"
-          :dirty="engine.dirty.value"
-        />
-      </template>
-    </DesignerCommandBar>
-
-    <div ref="workspaceRef" class="form-designer-core__workspace" :style="workspaceStyle">
-      <nav class="form-designer-core__rail is-left" aria-label="设计资源">
-        <ElTooltip
-          v-for="item in leftRailItems"
-          :key="item.name"
-          :content="item.label"
-          placement="right"
-        >
-          <button
-            type="button"
-            :class="{ 'is-active': leftTab === item.name && !leftCollapsed }"
-            :aria-label="item.label"
-            @click="openLeftPanel(item.name)"
-          >
-            <DxSvgIcon :icon="item.icon" />
-          </button>
-        </ElTooltip>
-        <ElTooltip :content="leftCollapsed ? '展开左侧栏' : '收起左侧栏'" placement="right">
-          <button
-            type="button"
-            class="is-bottom"
-            :aria-label="leftCollapsed ? '展开左侧栏' : '收起左侧栏'"
-            @click="toggleLeftPanel"
-          >
-            <DxSvgIcon :icon="leftCollapsed ? 'ri:side-bar-line' : 'ri:side-bar-fill'" />
-          </button>
-        </ElTooltip>
-      </nav>
-
-      <aside
-        v-show="!leftCollapsed"
-        class="form-designer-core__left"
-        :aria-hidden="leftCollapsed"
-        :inert="leftCollapsed || undefined"
-      >
-        <DesignerPalette
-          v-show="leftTab === 'components'"
-          :catalogs="catalogs"
-          @add="addComponent"
-          @apply-template="applyTemplate"
-        />
-        <DesignerFieldTree
-          v-show="leftTab === 'fields'"
-          :document="canvasDocument"
-          :source-metadata="sourceMetadata"
-          :placed-field-ids="placedFieldIds"
-          :placed-relation-codes="placedRelationCodes"
-          :selected-field-id="selectedField?.id ?? ''"
-          @select="selectField"
-          @restore="restoreField"
-          @delete="deleteField"
-          @create-relation="createRelationContainer"
-          @generate-layout="generateDataModelLayout"
-        />
-        <DesignerOutline
-          v-show="leftTab === 'outline'"
-          :items="outline"
-          :selected-node-id="engine.selectedNodeId.value"
-          @select="engine.selectedNodeId.value = $event"
-        />
-        <DesignerModuleManager
-          v-show="leftTab === 'modules'"
-          :document="engine.document.value"
-          :active-view-code="activeViewCode"
-          @select="selectView"
-          @add="addModule"
-          @duplicate="duplicateModule"
-          @delete="deleteModule"
-        />
-      </aside>
-
-      <div
-        v-show="!leftCollapsed"
-        class="form-designer-core__resizer is-left"
-        role="separator"
-        aria-label="调整左侧栏宽度"
-        aria-orientation="vertical"
-        :aria-valuemin="240"
-        :aria-valuemax="360"
-        :aria-valuenow="leftWidth"
-        tabindex="0"
-        @pointerdown="startResize('left', $event)"
-        @keydown="resizeWithKeyboard('left', $event)"
-      />
-
-      <DesignerCanvas
-        ref="canvasRef"
-        class="form-designer-core__canvas"
-        :document="canvasDocument"
-        :selected-node-id="engine.selectedNodeId.value"
-        :device="device"
-        :viewport-width="viewportWidth"
+  <FormConfigProvider :locale="locale">
+    <section class="dx-form form-designer-core">
+      <DesignerCommandBar
+        :can-undo="engine.canUndo.value"
+        :can-redo="engine.canRedo.value"
+        :viewport="viewport"
         :zoom="zoom"
         :grid-visible="gridVisible"
-        :active-module="activeModule"
-        @select="engine.selectedNodeId.value = $event"
-        @remove="removeNode"
-        @duplicate="duplicateNode"
-        @drop="handleDrop"
-        @reorder="applySortableOrder"
-        @drag-end="engine.commitExternalMutation"
-      />
-
-      <div
-        v-show="!rightCollapsed"
-        class="form-designer-core__resizer is-right"
-        role="separator"
-        aria-label="调整右侧栏宽度"
-        aria-orientation="vertical"
-        :aria-valuemin="320"
-        :aria-valuemax="480"
-        :aria-valuenow="rightWidth"
-        tabindex="0"
-        @pointerdown="startResize('right', $event)"
-        @keydown="resizeWithKeyboard('right', $event)"
-      />
-
-      <div
-        v-show="!rightCollapsed"
-        class="form-designer-core__right"
-        :aria-hidden="rightCollapsed"
-        :inert="rightCollapsed || undefined"
+        :density="commandBarDensity"
+        @update:viewport="viewport = $event"
+        @update:zoom="zoom = clampZoom($event)"
+        @toggle-grid="gridVisible = !gridVisible"
+        @fit="canvasRef?.fitToWidth()"
+        @equal-layout="openQuickGrid"
+        @batch-defaults="batchDefaultVisible = true"
+        @schema="schemaVisible = true"
+        @print="printPreview"
+        @undo="engine.undo"
+        @redo="engine.redo"
+        @import="openImportPicker"
+        @export="emit('export-request', currentDocument())"
+        @clear="clearDocument"
+        @preview="openPreview"
+        @save="emit('save-request', currentDocument())"
       >
-        <DesignerInspector
-          v-model:active-tab="rightTab"
-          :document="engine.document.value"
-          :selected-node="selectedNode"
-          :selected-field="selectedField"
-          :active-module="activeModule"
-          :catalogs="catalogs"
-          @update-document="updateDocument"
-          @update-appearance="updateAppearance"
-          @update-field="updateField"
-          @change-component="changeFieldComponent"
-          @update-configuration="updateConfiguration"
-          @update-grid="updateGrid"
-          @apply-container-appearance="applyContainerAppearance"
-          @update-root-entity="updateRootEntity"
-          @update-relation="updateRelation"
-          @update-submit-policy="updateSubmitPolicy"
-          @update-action-bar="updateActionBar"
-          @update-module="updateModule"
-          @open-field-advanced="fieldAdvancedVisible = true"
-          @open-container-conditions="containerConditionVisible = true"
-          @open-event-editor="eventEditorVisible = true"
-          @open-global-advanced="globalAdvancedVisible = true"
-          @open-schema="schemaVisible = true"
+        <template v-if="$slots['header-leading']" #leading>
+          <slot
+            name="header-leading"
+            :document-name="engine.document.value.name"
+            :dirty="engine.dirty.value"
+          />
+        </template>
+      </DesignerCommandBar>
+
+      <div ref="workspaceRef" class="form-designer-core__workspace" :style="workspaceStyle">
+        <nav class="form-designer-core__rail is-left" aria-label="设计资源">
+          <ElTooltip
+            v-for="item in leftRailItems"
+            :key="item.name"
+            :content="item.label"
+            placement="right"
+          >
+            <button
+              type="button"
+              :class="{ 'is-active': leftTab === item.name && !leftCollapsed }"
+              :aria-label="item.label"
+              @click="openLeftPanel(item.name)"
+            >
+              <DxSvgIcon :icon="item.icon" />
+            </button>
+          </ElTooltip>
+          <ElTooltip :content="leftCollapsed ? '展开左侧栏' : '收起左侧栏'" placement="right">
+            <button
+              type="button"
+              class="is-bottom"
+              :aria-label="leftCollapsed ? '展开左侧栏' : '收起左侧栏'"
+              @click="toggleLeftPanel"
+            >
+              <DxSvgIcon :icon="leftCollapsed ? 'ri:side-bar-line' : 'ri:side-bar-fill'" />
+            </button>
+          </ElTooltip>
+        </nav>
+
+        <aside
+          v-show="!leftCollapsed"
+          class="form-designer-core__left"
+          :aria-hidden="leftCollapsed"
+          :inert="leftCollapsed || undefined"
+        >
+          <DesignerPalette
+            v-show="leftTab === 'components'"
+            :catalogs="catalogs"
+            @add="addComponent"
+            @apply-template="applyTemplate"
+            @apply-layout-template="applyHostLayoutTemplate"
+          />
+          <DesignerFieldTree
+            v-show="leftTab === 'fields'"
+            :document="canvasDocument"
+            :source-metadata="sourceMetadata"
+            :placed-field-ids="placedFieldIds"
+            :placed-relation-codes="placedRelationCodes"
+            :selected-field-id="selectedField?.id ?? ''"
+            @select="selectField"
+            @restore="restoreField"
+            @delete="deleteField"
+            @create-relation="createRelationContainer"
+            @generate-layout="generateDataModelLayout"
+          />
+          <DesignerOutline
+            v-show="leftTab === 'outline'"
+            :items="outline"
+            :selected-node-id="engine.selectedNodeId.value"
+            @select="engine.selectedNodeId.value = $event"
+          />
+          <DesignerModuleManager
+            v-show="leftTab === 'modules'"
+            :document="engine.document.value"
+            :active-view-code="activeViewCode"
+            @select="selectView"
+            @add="addModule"
+            @duplicate="duplicateModule"
+            @delete="deleteModule"
+          />
+        </aside>
+
+        <div
+          v-show="!leftCollapsed"
+          class="form-designer-core__resizer is-left"
+          role="separator"
+          aria-label="调整左侧栏宽度"
+          aria-orientation="vertical"
+          :aria-valuemin="240"
+          :aria-valuemax="360"
+          :aria-valuenow="leftWidth"
+          tabindex="0"
+          @pointerdown="startResize('left', $event)"
+          @keydown="resizeWithKeyboard('left', $event)"
         />
+
+        <DesignerCanvas
+          ref="canvasRef"
+          class="form-designer-core__canvas"
+          :document="canvasDocument"
+          :selected-node-id="engine.selectedNodeId.value"
+          :device="device"
+          :viewport-width="viewportWidth"
+          :zoom="zoom"
+          :grid-visible="gridVisible"
+          :active-module="activeModule"
+          @select="engine.selectedNodeId.value = $event"
+          @remove="removeNode"
+          @duplicate="duplicateNode"
+          @drop="handleDrop"
+          @reorder="applySortableOrder"
+          @drag-end="engine.commitExternalMutation"
+        />
+
+        <div
+          v-show="!rightCollapsed"
+          class="form-designer-core__resizer is-right"
+          role="separator"
+          aria-label="调整右侧栏宽度"
+          aria-orientation="vertical"
+          :aria-valuemin="320"
+          :aria-valuemax="480"
+          :aria-valuenow="rightWidth"
+          tabindex="0"
+          @pointerdown="startResize('right', $event)"
+          @keydown="resizeWithKeyboard('right', $event)"
+        />
+
+        <div
+          v-show="!rightCollapsed"
+          class="form-designer-core__right"
+          :aria-hidden="rightCollapsed"
+          :inert="rightCollapsed || undefined"
+        >
+          <DesignerInspector
+            v-model:active-tab="rightTab"
+            :document="engine.document.value"
+            :selected-node="selectedNode"
+            :selected-field="selectedField"
+            :active-module="activeModule"
+            :catalogs="catalogs"
+            :picker-providers="pickerProviders"
+            @update-document="updateDocument"
+            @update-appearance="updateAppearance"
+            @update-field="updateField"
+            @change-component="changeFieldComponent"
+            @update-configuration="updateConfiguration"
+            @update-grid="updateGrid"
+            @apply-container-appearance="applyContainerAppearance"
+            @update-root-entity="updateRootEntity"
+            @update-relation="updateRelation"
+            @update-submit-policy="updateSubmitPolicy"
+            @update-action-bar="updateActionBar"
+            @update-module="updateModule"
+            @open-field-advanced="fieldAdvancedVisible = true"
+            @open-container-conditions="openContainerConditions"
+            @open-slot-conditions="openSlotConditions"
+            @open-event-editor="eventEditorVisible = true"
+            @open-global-advanced="globalAdvancedVisible = true"
+            @open-schema="schemaVisible = true"
+          />
+        </div>
+
+        <nav class="form-designer-core__rail is-right" aria-label="设计配置">
+          <ElTooltip content="组件配置" placement="left">
+            <button
+              type="button"
+              :class="{ 'is-active': rightTab === 'component' && !rightCollapsed }"
+              aria-label="组件配置"
+              @click="openRightPanel('component')"
+            >
+              <DxSvgIcon icon="ri:file-settings-line" />
+            </button>
+          </ElTooltip>
+          <ElTooltip content="表单配置" placement="left">
+            <button
+              type="button"
+              :class="{ 'is-active': rightTab === 'form' && !rightCollapsed }"
+              aria-label="表单配置"
+              @click="openRightPanel('form')"
+            >
+              <DxSvgIcon icon="ri:settings-3-line" />
+            </button>
+          </ElTooltip>
+          <ElTooltip :content="rightCollapsed ? '展开右侧栏' : '收起右侧栏'" placement="left">
+            <button
+              type="button"
+              class="is-bottom"
+              :aria-label="rightCollapsed ? '展开右侧栏' : '收起右侧栏'"
+              @click="toggleRightPanel"
+            >
+              <DxSvgIcon :icon="rightCollapsed ? 'ri:side-bar-line' : 'ri:side-bar-fill'" />
+            </button>
+          </ElTooltip>
+        </nav>
       </div>
 
-      <nav class="form-designer-core__rail is-right" aria-label="设计配置">
-        <ElTooltip content="组件配置" placement="left">
-          <button
-            type="button"
-            :class="{ 'is-active': rightTab === 'component' && !rightCollapsed }"
-            aria-label="组件配置"
-            @click="openRightPanel('component')"
-          >
-            <DxSvgIcon icon="ri:file-settings-line" />
-          </button>
-        </ElTooltip>
-        <ElTooltip content="表单配置" placement="left">
-          <button
-            type="button"
-            :class="{ 'is-active': rightTab === 'form' && !rightCollapsed }"
-            aria-label="表单配置"
-            @click="openRightPanel('form')"
-          >
-            <DxSvgIcon icon="ri:settings-3-line" />
-          </button>
-        </ElTooltip>
-        <ElTooltip :content="rightCollapsed ? '展开右侧栏' : '收起右侧栏'" placement="left">
-          <button
-            type="button"
-            class="is-bottom"
-            :aria-label="rightCollapsed ? '展开右侧栏' : '收起右侧栏'"
-            @click="toggleRightPanel"
-          >
-            <DxSvgIcon :icon="rightCollapsed ? 'ri:side-bar-line' : 'ri:side-bar-fill'" />
-          </button>
-        </ElTooltip>
-      </nav>
-    </div>
-
-    <input
-      ref="importInputRef"
-      type="file"
-      accept="application/json,.json"
-      hidden
-      @change="importFile"
-    />
-    <DModal
-      v-if="!previewOverlayCode"
-      v-model="previewVisible"
-      :title="previewTitle"
-      width="min(1120px, calc(100vw - 32px))"
-      :radius="previewDocument.appearance.controlRadius"
-      :show-footer="false"
-      :flush-content-vertical="true"
-    >
+      <input
+        ref="importInputRef"
+        type="file"
+        accept="application/json,.json"
+        hidden
+        @change="importFile"
+      />
+      <DModal
+        v-if="!previewOverlayCode"
+        v-model="previewVisible"
+        :title="previewTitle"
+        width="min(1120px, calc(100vw - 32px))"
+        :radius="previewDocument.appearance.controlRadius"
+        :show-footer="false"
+        :flush-content-vertical="true"
+      >
+        <DesignerPreviewForm
+          :key="previewSession"
+          :document="previewDocument"
+          :device="device"
+          :adapters="effectiveRuntimeAdapters"
+          :picker-providers="pickerProviders"
+          :adapter-context="adapterContext"
+          :locale="locale"
+          :print="previewPrint"
+          show-toolbar
+          :initial-overlay-code="previewOverlayCode"
+        />
+      </DModal>
       <DesignerPreviewForm
+        v-else-if="previewVisible"
         :key="previewSession"
         :document="previewDocument"
         :device="device"
         :adapters="effectiveRuntimeAdapters"
+        :picker-providers="pickerProviders"
         :adapter-context="adapterContext"
+        :locale="locale"
+        :print="previewPrint"
         show-toolbar
         :initial-overlay-code="previewOverlayCode"
+        overlay-only
+        @overlay-closed="closePreviewSession"
+        @overlay-open-failed="handlePreviewOpenFailure"
       />
-    </DModal>
-    <DesignerPreviewForm
-      v-else-if="previewVisible"
-      :key="previewSession"
-      :document="previewDocument"
-      :device="device"
-      :adapters="effectiveRuntimeAdapters"
-      :adapter-context="adapterContext"
-      show-toolbar
-      :initial-overlay-code="previewOverlayCode"
-      overlay-only
-      @overlay-closed="closePreviewSession"
-      @overlay-open-failed="handlePreviewOpenFailure"
-    />
-    <DesignerQuickGridEditor
-      v-model="quickGridVisible"
-      :target-label="quickGridPreview.targetLabel"
-      :affected-count="quickGridPreview.affectedNodeIds.length"
-      :skipped-count="quickGridPreview.skippedCount"
-      @save="applyQuickGrid"
-    />
-    <DesignerBatchDefaultEditor
-      v-model="batchDefaultVisible"
-      :fields="batchDefaultFields"
-      @save="applyBatchDefaults"
-    />
-    <DesignerAdvancedBehaviorEditor
-      v-if="selectedField"
-      v-model="fieldAdvancedVisible"
-      :field="selectedField"
-      :document="engine.document.value"
-      :selected-node-id="selectedNode?.id ?? ''"
-      :supported-events="selectedSupportedEvents"
-      :capabilities="fieldBehaviorCapabilities"
-      @save="saveFieldBehavior"
-    />
-    <DesignerContainerConditionEditor
-      v-if="selectedContainer"
-      v-model="containerConditionVisible"
-      :node="selectedContainer"
-      :document="engine.document.value"
-      :entity-code="selectedContainerEntityCode"
-      @save="saveContainerBehavior"
-    />
-    <DesignerEventFlowEditor
-      v-model="eventEditorVisible"
-      :document="engine.document.value"
-      :selected-node-id="selectedNode?.id ?? ''"
-      :capabilities="fieldBehaviorCapabilities"
-      @save="saveEventFlows"
-    />
-    <DesignerGlobalAdvancedEditor
-      v-model="globalAdvancedVisible"
-      :document="engine.document.value"
-      @save="saveGlobalAdvanced"
-    />
-    <DesignerSchemaInspector
-      v-model="schemaVisible"
-      :document="engine.document.value"
-      :catalogs="catalogs"
-      @import="replaceDocument($event, true)"
-    />
-  </section>
+      <DesignerQuickGridEditor
+        v-model="quickGridVisible"
+        :target-label="quickGridPreview.targetLabel"
+        :affected-count="quickGridPreview.affectedNodeIds.length"
+        :skipped-count="quickGridPreview.skippedCount"
+        @save="applyQuickGrid"
+      />
+      <DesignerBatchDefaultEditor
+        v-model="batchDefaultVisible"
+        :fields="batchDefaultFields"
+        @save="applyBatchDefaults"
+      />
+      <DesignerAdvancedBehaviorEditor
+        v-if="selectedField"
+        v-model="fieldAdvancedVisible"
+        :field="selectedField"
+        :document="engine.document.value"
+        :selected-node-id="selectedNode?.id ?? ''"
+        :supported-events="selectedSupportedEvents"
+        :capabilities="fieldBehaviorCapabilities"
+        @save="saveFieldBehavior"
+      />
+      <DesignerContainerConditionEditor
+        v-if="selectedContainer"
+        v-model="containerConditionVisible"
+        :node="selectedContainer"
+        :document="engine.document.value"
+        :entity-code="selectedContainerEntityCode"
+        :target-slot="conditionSlot"
+        @save="saveContainerOrSlotBehavior"
+      />
+      <DesignerEventFlowEditor
+        v-model="eventEditorVisible"
+        :document="engine.document.value"
+        :selected-node-id="selectedNode?.id ?? ''"
+        :capabilities="fieldBehaviorCapabilities"
+        :catalogs="catalogs"
+        @save="saveEventFlows"
+      />
+      <DesignerGlobalAdvancedEditor
+        v-model="globalAdvancedVisible"
+        :document="engine.document.value"
+        @save="saveGlobalAdvanced"
+      />
+      <DesignerSchemaInspector
+        v-model="schemaVisible"
+        :document="engine.document.value"
+        :catalogs="catalogs"
+        @import="replaceDocument($event, true)"
+      />
+    </section>
+  </FormConfigProvider>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DModal from './infrastructure/FormModalShell.vue'
+import FormConfigProvider from './infrastructure/FormConfigProvider.vue'
 import DxSvgIcon from './infrastructure/FormIcon.vue'
 import {
   applyDesignerBatchDefaults,
   applyDesignerQuickGrid,
+  applyLayoutTemplate,
   collectDesignerBatchDefaultFields,
   previewDesignerQuickGrid,
 } from '@daxiangme/form-core'
@@ -383,13 +398,16 @@ import type {
   DesignerGenerateLayoutRequest,
   DesignerInitialDataModel,
   DesignerLayoutNode,
+  DesignerLayoutSlot,
   DesignerOverlayModule,
   DesignerRelationPatch,
   DesignerRuntimeAdapters,
   DesignerRootEntityPatch,
   FormDesignerCatalogs,
+  FormPickerProviderMap,
   FormRuntimeAdapterContext,
 } from '@daxiangme/form-core'
+import type { ElFormElementPlusLocale } from './infrastructure/form-element-plus-locale'
 import DesignerPreviewForm from './rendering/DesignerPreviewForm.vue'
 import type { DesignerFieldBehaviorCapabilities } from '@daxiangme/form-core'
 import DesignerCanvas from './workbench/DesignerCanvas.vue'
@@ -425,6 +443,18 @@ const props = defineProps<{
    */
   catalogs?: FormDesignerCatalogs
   adapters?: DesignerRuntimeAdapters
+  /**
+   * 数据选择器注册表，按 Provider 编码索引。
+   *
+   * 属性面板读 `columns` 生成回填映射与条件列下拉；预览与运行态用同一份取数实现。
+   */
+  pickerProviders?: FormPickerProviderMap
+  /**
+   * Element Plus 语言包，与 `element-plus/es/locale/lang/*` 相同。
+   *
+   * 分页等控件文案走语言包本身；查询、重置、确认选择等组件文案按 `name` 切换。未传时跟随插件或宿主已安装的语言。
+   */
+  locale?: ElFormElementPlusLocale
   adapterContext?: FormRuntimeAdapterContext
   /** @deprecated 请使用 adapters。 */
   runtimeAdapters?: DesignerRuntimeAdapters
@@ -513,6 +543,7 @@ const quickGridVisible = ref(false)
 const batchDefaultVisible = ref(false)
 const fieldAdvancedVisible = ref(false)
 const containerConditionVisible = ref(false)
+const conditionSlotCode = ref('')
 const eventEditorVisible = ref(false)
 const globalAdvancedVisible = ref(false)
 const schemaVisible = ref(false)
@@ -551,6 +582,9 @@ const selectedContainerEntityCode = computed(() =>
   selectedContainer.value
     ? resolveDesignerLayoutNodeEntityCode(engine.document.value, selectedContainer.value.id)
     : engine.document.value.dataSchema.rootEntity.code,
+)
+const conditionSlot = computed<DesignerLayoutSlot | undefined>(() =>
+  selectedContainer.value?.slots.find((slot) => slot.slotCode === conditionSlotCode.value),
 )
 const previewDocument = computed(() => cloneDesignerDocument(engine.document.value))
 const previewTargetModule = computed(() =>
@@ -679,7 +713,7 @@ function currentDocument(): DesignerDocument {
 function collectDocumentDiagnostics(document: DesignerDocument) {
   return [
     ...initializationDiagnostics.value,
-    ...diagnoseDesignerDocument(document, {}, props.catalogs),
+    ...diagnoseDesignerDocument(document, {}, props.catalogs, props.adapterContext?.resourceCode),
   ]
 }
 
@@ -902,10 +936,21 @@ function saveFieldBehavior(payload: {
   })
 }
 
-/** 将容器条件显隐草稿作为一个历史命令保存。 */
-function saveContainerBehavior(behavior: DesignerContainerBehavior): void {
+function openContainerConditions(): void {
+  conditionSlotCode.value = ''
+  containerConditionVisible.value = true
+}
+
+function openSlotConditions(slotCode: string): void {
+  conditionSlotCode.value = slotCode
+  containerConditionVisible.value = true
+}
+
+/** 将容器或单个页签的条件显隐草稿作为一个历史命令保存。 */
+function saveContainerOrSlotBehavior(behavior: DesignerContainerBehavior): void {
   const nodeId = selectedContainer.value?.id
   if (!nodeId) return
+  const slotCode = conditionSlotCode.value
   engine.execute((document) => {
     const target =
       findDesignerNode(document.uiSchema.root, nodeId) ??
@@ -913,8 +958,55 @@ function saveContainerBehavior(behavior: DesignerContainerBehavior): void {
         .map((overlay) => findDesignerNode(overlay.root, nodeId))
         .find(Boolean)
     if (!target || target.nodeType !== 'CONTAINER') return
-    target.behavior = behavior
+    if (!slotCode) {
+      target.behavior = behavior
+      return
+    }
+    const slot = target.slots.find((item) => item.slotCode === slotCode)
+    if (slot) slot.behavior = behavior
   })
+}
+
+async function applyHostLayoutTemplate(templateCode: string): Promise<void> {
+  const targetViewCode = activeViewCode.value
+  if (resolveDesignerViewRoot(engine.document.value, targetViewCode).length > 0) {
+    try {
+      await ElMessageBox.confirm(
+        '套用模板将替换当前视图布局；原字段保留为未放置字段，其他模块和表单配置不受影响，可通过撤销恢复。',
+        '套用模板',
+        { type: 'warning', confirmButtonText: '套用模板' },
+      )
+    } catch {
+      return
+    }
+  }
+  const request = {
+    templateCode,
+    target:
+      targetViewCode === DESIGNER_MAIN_VIEW_CODE
+        ? ('ROOT' as const)
+        : { moduleCode: targetViewCode },
+  }
+  const result = applyLayoutTemplate(engine.document.value, request, props.catalogs)
+  if (result.diagnostics.length) {
+    await ElMessageBox.alert(
+      result.diagnostics.map((item) => `${item.path}：${item.message}`).join('\n'),
+      '套用失败',
+      { type: 'error' },
+    )
+    return
+  }
+  engine.execute((document) => {
+    if (request.target === 'ROOT') {
+      document.uiSchema.root = result.document.uiSchema.root
+      return
+    }
+    const moduleCode = request.target.moduleCode
+    const module = document.uiSchema.overlays.find((item) => item.code === moduleCode)
+    const next = result.document.uiSchema.overlays.find((item) => item.code === moduleCode)
+    if (module && next) module.root = next.root
+  })
+  engine.selectedNodeId.value = ''
 }
 
 /** 将事件流列表作为一个历史命令保存，并清理已经失效的字段事件绑定。 */
@@ -979,6 +1071,13 @@ async function printPreview(): Promise<void> {
   openPreview()
   await nextTick()
   window.print()
+}
+
+/** 预览会话的动作栏 / 事件流打印；由宿主完成真实排版。 */
+function previewPrint(request?: { templateCode?: string }): void {
+  ElMessage.success(
+    request?.templateCode ? `已请求打印模板 ${request.templateCode}` : '已请求打印当前表单',
+  )
 }
 
 function openQuickGrid(): void {
@@ -1694,6 +1793,14 @@ defineExpose({
   dirty: engine.dirty,
   replaceDocument,
   currentDocument,
+  applyLayoutTemplate: (request: Parameters<typeof applyLayoutTemplate>[1]) => {
+    const result = applyLayoutTemplate(engine.document.value, request, props.catalogs)
+    if (!result.diagnostics.some((item) => item.severity === 'ERROR')) {
+      engine.replaceDocument(result.document, true)
+      engine.selectedNodeId.value = ''
+    }
+    return result
+  },
 })
 </script>
 
@@ -1785,10 +1892,10 @@ defineExpose({
   min-width: 0;
   min-height: 0;
   align-items: center;
-  padding: var(--daxiang-form-space-2) 0;
+  padding: var(--dx-form-space-2) 0;
   flex-direction: column;
   background: var(--el-bg-color);
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .form-designer-core__rail.is-left {
@@ -1864,7 +1971,7 @@ defineExpose({
 
 .form-designer-core__left-tabs :deep(.el-tabs__header) {
   flex: 0 0 auto;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   margin-bottom: 0;
 }
 

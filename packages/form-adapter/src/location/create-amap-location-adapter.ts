@@ -271,7 +271,7 @@ function openAmapPickerDialog(
 ): Promise<FormLocationValue | undefined> {
   return new Promise((resolve, reject) => {
     const overlay = document.createElement('div')
-    overlay.className = 'daxiang-form daxiang-form-amap-picker'
+    overlay.className = 'dx-form dx-form-amap-picker'
     overlay.style.cssText =
       'position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(15,23,42,.45);'
     const dialog = document.createElement('div')

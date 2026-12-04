@@ -1,5 +1,5 @@
 <template>
-  <Icon v-if="icon" :icon="icon" v-bind="$attrs" class="daxiang-form-icon" aria-hidden="true" />
+  <Icon v-if="icon" :icon="icon" v-bind="$attrs" class="dx-form-icon" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
@@ -17,7 +17,7 @@ addCollection(icons)
 </script>
 
 <style scoped>
-.daxiang-form-icon {
+.dx-form-icon {
   display: inline-block;
   width: 1em;
   height: 1em;

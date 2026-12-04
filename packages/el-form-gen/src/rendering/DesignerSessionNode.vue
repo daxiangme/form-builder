@@ -2,12 +2,12 @@
   <ElCol v-if="relationNode && nodeVisible" :span="grid.span" :offset="0">
     <section
       v-if="collectionPolicy.visible"
-      class="daxiang-form-relation"
+      class="dx-form-relation"
       :class="{ 'is-table': relationNode.componentType === 'row-subtable' }"
     >
-      <header class="daxiang-form-relation__header">
+      <header class="dx-form-relation__header">
         <strong>{{ title }}</strong>
-        <div class="daxiang-form-relation__actions">
+        <div class="dx-form-relation__actions">
           <ElButton v-if="canCreate" size="small" :disabled="locked" @click="createRow"
             >新增</ElButton
           >
@@ -23,9 +23,7 @@
           >
         </div>
       </header>
-      <p v-if="collection?.loadState === 'LOADING'" class="daxiang-form-relation__status">
-        正在加载…
-      </p>
+      <p v-if="collection?.loadState === 'LOADING'" class="dx-form-relation__status">正在加载…</p>
       <ElEmpty
         v-else-if="!collection?.rows.length && collection?.loadState === 'FAILED'"
         description="关系数据加载失败"
@@ -39,11 +37,11 @@
       <article
         v-for="(row, index) in visibleRows"
         :key="row.clientRowKey"
-        class="daxiang-form-relation__row"
+        class="dx-form-relation__row"
       >
-        <header class="daxiang-form-relation__row-header">
+        <header class="dx-form-relation__row-header">
           <span>第 {{ (page - 1) * pageSize + index + 1 }} 项</span>
-          <div class="daxiang-form-relation__actions">
+          <div class="dx-form-relation__actions">
             <ElButton
               v-if="canEditRow(row)"
               size="small"
@@ -88,7 +86,7 @@
             />
           </template>
         </DesignerGridFlowRow>
-        <details v-if="nestedChildren.length" class="daxiang-form-relation__nested">
+        <details v-if="nestedChildren.length" class="dx-form-relation__nested">
           <summary>子项详情</summary>
           <DesignerGridFlowRow
             :nodes="occupyingSessionNodes(nestedChildren, row.clientRowKey)"
@@ -109,7 +107,7 @@
           </DesignerGridFlowRow>
         </details>
       </article>
-      <div class="daxiang-form-relation__footer">
+      <div class="dx-form-relation__footer">
         <ElPagination
           v-if="pagination && (collection?.rows.length ?? 0) > pageSize"
           v-model:current-page="page"
@@ -129,7 +127,7 @@
     </section>
     <ElDialog
       v-model="pickerOpen"
-      class="daxiang-form"
+      class="dx-form"
       title="关联已有记录"
       width="min(640px, 92vw)"
       @closed="closePicker"
@@ -147,8 +145,8 @@
           ></template
         >
       </ElInput>
-      <p v-if="pickerError" class="daxiang-form-relation__picker-error">{{ pickerError }}</p>
-      <ElCheckboxGroup v-model="selectedKeys" class="daxiang-form-relation__candidates">
+      <p v-if="pickerError" class="dx-form-relation__picker-error">{{ pickerError }}</p>
+      <ElCheckboxGroup v-model="selectedKeys" class="dx-form-relation__candidates">
         <ElCheckbox
           v-for="candidate in candidates"
           :key="candidateKey(candidate)"
@@ -167,9 +165,7 @@
         >更多候选</ElButton
       >
       <template #footer>
-        <span class="daxiang-form-relation__selection-count"
-          >已选择 {{ selectedKeys.length }} 项</span
-        >
+        <span class="dx-form-relation__selection-count">已选择 {{ selectedKeys.length }} 项</span>
         <ElButton @click="pickerOpen = false">取消</ElButton>
         <ElButton
           type="primary"
@@ -182,15 +178,11 @@
     </ElDialog>
   </ElCol>
   <ElCol v-else-if="layoutContainer && nodeVisible" :span="grid.span" :offset="0">
-    <section
-      class="daxiang-form-session-container"
-      :class="containerClasses"
-      :style="containerStyle"
-    >
-      <strong v-if="title" class="daxiang-form-session-container__title">{{ title }}</strong>
+    <section class="dx-form-session-container" :class="containerClasses" :style="containerStyle">
+      <strong v-if="title" class="dx-form-session-container__title">{{ title }}</strong>
       <ElTabs v-if="layoutContainer.componentType === 'tabs'" v-model="activeTab">
         <ElTabPane
-          v-for="slot in layoutContainer.slots"
+          v-for="slot in visibleTabSlots"
           :key="slot.id"
           :name="slot.slotCode"
           :label="slot.label"
@@ -265,6 +257,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   createDesignerFieldFeedbackKey,
   createDesignerRuntimeFeedbackKey,
+  createDesignerSlotPlacementKey,
   createDesignerTargetKey,
   designerContainerAppearanceClasses,
   designerContainerRadiusStyle,
@@ -404,7 +397,27 @@ const containerStyle = computed(() =>
     ? designerContainerRadiusStyle(containerAppearance.value.radius)
     : undefined,
 )
+const visibleTabSlots = computed(() => {
+  void props.snapshot.revision
+  const container = layoutContainer.value
+  if (!container || container.componentType !== 'tabs') return []
+  return container.slots.filter(
+    (slot) =>
+      props.session.readNodeState(
+        props.rowKey,
+        createDesignerSlotPlacementKey(container.id, slot.slotCode),
+      ).visible,
+  )
+})
 const activeTab = ref(layoutContainer.value?.slots[0]?.slotCode ?? '')
+watch(
+  visibleTabSlots,
+  (slots) => {
+    if (slots.some((slot) => slot.slotCode === activeTab.value)) return
+    activeTab.value = slots[0]?.slotCode ?? ''
+  },
+  { immediate: true },
+)
 const children = computed(() => relationNode.value?.slots.flatMap((slot) => slot.children) ?? [])
 const inlineChildren = computed(() =>
   relationNode.value?.componentType === 'row-subtable'
@@ -635,17 +648,17 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.daxiang-form .daxiang-form-relation {
-  padding: var(--daxiang-form-space-3, 12px);
+.dx-form .dx-form-relation {
+  padding: var(--dx-form-space-3, 12px);
   margin-bottom: 16px;
   border: 1px solid var(--el-border-color);
   border-radius: var(--el-border-radius-base);
   background: var(--el-bg-color);
 }
 
-.daxiang-form .daxiang-form-relation__header,
-.daxiang-form .daxiang-form-relation__row-header,
-.daxiang-form .daxiang-form-relation__footer {
+.dx-form .dx-form-relation__header,
+.dx-form .dx-form-relation__row-header,
+.dx-form .dx-form-relation__footer {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -653,67 +666,67 @@ onBeforeUnmount(() => {
   justify-content: space-between;
 }
 
-.daxiang-form .daxiang-form-relation__header {
+.dx-form .dx-form-relation__header {
   margin-bottom: 12px;
 }
 
-.daxiang-form .daxiang-form-relation__actions {
+.dx-form .dx-form-relation__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 
-.daxiang-form .daxiang-form-relation__row {
+.dx-form .dx-form-relation__row {
   padding: 12px;
   margin-block: 8px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--el-border-radius-base);
 }
 
-.daxiang-form .daxiang-form-relation__row-header {
+.dx-form .dx-form-relation__row-header {
   margin-bottom: 12px;
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
-.daxiang-form .daxiang-form-relation__nested {
+.dx-form .dx-form-relation__nested {
   margin-top: 8px;
 }
 
-.daxiang-form .daxiang-form-relation__nested > summary {
+.dx-form .dx-form-relation__nested > summary {
   padding: 8px 0;
   color: var(--el-color-primary);
   cursor: pointer;
 }
 
-.daxiang-form .daxiang-form-relation__status,
-.daxiang-form .daxiang-form-relation__selection-count {
+.dx-form .dx-form-relation__status,
+.dx-form .dx-form-relation__selection-count {
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
-.daxiang-form .daxiang-form-relation__selection-count {
+.dx-form .dx-form-relation__selection-count {
   margin-right: 12px;
 }
 
-.daxiang-form .daxiang-form-relation__candidates {
+.dx-form .dx-form-relation__candidates {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   padding-block: 12px;
 }
 
-.daxiang-form .daxiang-form-relation__picker-error {
+.dx-form .dx-form-relation__picker-error {
   margin-top: 12px;
   color: var(--el-color-danger);
   font-size: 13px;
 }
 
-.daxiang-form-session-container {
+.dx-form-session-container {
   margin-bottom: 12px;
 }
 
-.daxiang-form-session-container__title {
+.dx-form-session-container__title {
   display: block;
   margin-bottom: 12px;
 }

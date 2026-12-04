@@ -269,10 +269,23 @@
               @update:model-value="setActionConfiguration(selectedStep, 'openInNewPage', $event)"
             />
           </ElFormItem>
-          <ElFormItem v-if="selectedStep.actionType === 'HOST_ACTION'" label="Host 动作编码">
-            <ElInput
+          <ElFormItem v-if="selectedStep.actionType === 'PRINT'" label="打印模板">
+            <DesignerCatalogReferenceSelect
+              :model-value="configurationText(selectedStep, 'templateCode')"
+              :catalogs="catalogs"
+              resource-type="PRINT_TEMPLATE"
+              placeholder="选择打印模板"
+              empty-reason="请通过 catalogs.printTemplates 注入打印模板"
+              @update:model-value="setActionConfiguration(selectedStep, 'templateCode', $event)"
+            />
+          </ElFormItem>
+          <ElFormItem v-if="selectedStep.actionType === 'HOST_ACTION'" label="Host 动作">
+            <DesignerCatalogReferenceSelect
               :model-value="configurationText(selectedStep, 'actionCode')"
-              maxlength="64"
+              :catalogs="catalogs"
+              resource-type="HOST_ACTION"
+              placeholder="选择已发布动作"
+              empty-reason="请通过 catalogs.hostActions 注入宿主动作"
               @update:model-value="setActionConfiguration(selectedStep, 'actionCode', $event)"
             />
           </ElFormItem>
@@ -379,7 +392,9 @@ import type {
   DesignerEventFlow,
   DesignerEventStep,
   DesignerExpression,
+  FormDesignerCatalogs,
 } from '@daxiangme/form-core'
+import DesignerCatalogReferenceSelect from './DesignerCatalogReferenceSelect.vue'
 import DesignerEventStepTree from './DesignerEventStepTree.vue'
 import DesignerExpressionEditor from './DesignerExpressionEditor.vue'
 
@@ -395,6 +410,7 @@ const props = withDefaults(
     allowDelete?: boolean
     lockIdentity?: boolean
     capabilities: DesignerFieldBehaviorCapabilities
+    catalogs?: FormDesignerCatalogs
   }>(),
   {
     initialFlowId: '',
@@ -787,16 +803,16 @@ function cloneValue<T>(value: T): T {
 
 .designer-event-flow-workbench > aside {
   display: flex;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   flex-direction: column;
   border-right: 1px solid var(--el-border-color-lighter);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-flow-workbench > aside > button {
   display: grid;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   color: var(--el-text-color-regular);
   text-align: left;
   background: transparent;
@@ -804,7 +820,7 @@ function cloneValue<T>(value: T): T {
   border-radius: var(--el-border-radius-base);
   cursor: pointer;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-flow-workbench > aside > button.is-active {
@@ -836,25 +852,25 @@ function cloneValue<T>(value: T): T {
 
 .designer-event-flow-workbench > main > header {
   display: grid;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
   grid-template-columns: 1.3fr 1fr 150px auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-flow-workbench__flow {
   display: flex;
   align-items: stretch;
-  padding: var(--daxiang-form-space-5);
+  padding: var(--dx-form-space-5);
   flex: 1 1 0;
   flex-direction: column;
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .designer-event-flow-workbench__start,
 .designer-event-flow-workbench__end {
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   color: var(--el-color-white);
   text-align: center;
   background: var(--el-color-primary);
@@ -866,18 +882,18 @@ function cloneValue<T>(value: T): T {
 }
 
 .designer-event-flow-workbench__configuration {
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   background: var(--el-bg-color);
   border-left: 1px solid var(--el-border-color-lighter);
 }
 
 .designer-event-flow-workbench__configuration > header {
-  margin-bottom: var(--daxiang-form-space-3);
+  margin-bottom: var(--dx-form-space-3);
 }
 
 .designer-event-flow-workbench__configuration article {
-  padding: var(--daxiang-form-space-2);
-  margin-bottom: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
+  margin-bottom: var(--dx-form-space-2);
   background: var(--el-fill-color-lighter);
   border-radius: var(--el-border-radius-base);
 }
@@ -886,7 +902,7 @@ function cloneValue<T>(value: T): T {
 .designer-event-flow-workbench__guard-toggle {
   display: flex;
   align-items: center;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-flow-workbench__configuration :deep(.el-segmented),

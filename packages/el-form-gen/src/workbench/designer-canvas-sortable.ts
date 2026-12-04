@@ -1,6 +1,6 @@
 /** 设计画布 Sortable 共用组，允许节点在根布局与容器插槽之间互相放入。 */
 export const DESIGNER_CANVAS_SORTABLE_GROUP = {
-  name: 'daxiang-form-designer-canvas',
+  name: 'dx-form-designer-canvas',
   pull: true,
   put: true,
 } as const

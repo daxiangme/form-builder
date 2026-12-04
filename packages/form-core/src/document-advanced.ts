@@ -1,3 +1,4 @@
+import { diagnoseDesignerCatalogReference } from './catalog-reference'
 import { findDesignerComponent } from './component-registry'
 import { isDesignerRadiusValue, normalizeDesignerRadiusValue } from './radius'
 import { diagnoseDesignerExpression, resolveDesignerFieldEvaluationOrder } from './expression'
@@ -116,7 +117,10 @@ export function normalizeDesignerAdvancedDocument(source: Record<string, unknown
 }
 
 /** 诊断高级协议的白名单、引用、表达式和受控枚举。 */
-export function diagnoseDesignerAdvancedDocument(document: DesignerDocument): DesignerDiagnostic[] {
+export function diagnoseDesignerAdvancedDocument(
+  document: DesignerDocument,
+  catalogs?: import('./types').FormDesignerCatalogs,
+): DesignerDiagnostic[] {
   const result: DesignerDiagnostic[] = []
   const source = document as unknown as Record<string, unknown>
   unknownKeys(
@@ -143,7 +147,7 @@ export function diagnoseDesignerAdvancedDocument(document: DesignerDocument): De
     result,
   )
   diagnoseSubmitPolicy(document, result)
-  diagnoseActionBar(document, result)
+  diagnoseActionBar(document, result, catalogs)
   diagnoseVariables(document, result)
   diagnoseDataSources(document, result)
   diagnoseI18n(document, result)
@@ -163,6 +167,7 @@ export function diagnoseDesignerAdvancedDocument(document: DesignerDocument): De
     Array.isArray(document.eventFlows)
   ) {
     diagnoseEventFlows(document, result)
+    diagnoseCatalogBoundEventActions(document, catalogs, result)
     result.push(...resolveDesignerFieldEvaluationOrder(document).diagnostics)
   }
   return result
@@ -240,7 +245,11 @@ function diagnoseSubmitPolicy(document: DesignerDocument, result: DesignerDiagno
   }
 }
 
-function diagnoseActionBar(document: DesignerDocument, result: DesignerDiagnostic[]): void {
+function diagnoseActionBar(
+  document: DesignerDocument,
+  result: DesignerDiagnostic[],
+  catalogs?: import('./types').FormDesignerCatalogs,
+): void {
   const actionBar = document.actionBar
   if (!isRecord(actionBar)) {
     result.push(error('ACTION_BAR', '动作栏配置必须是对象', '$.actionBar'))
@@ -269,7 +278,7 @@ function diagnoseActionBar(document: DesignerDocument, result: DesignerDiagnosti
       return void result.push(error('ACTION_BAR_BUTTON', '动作栏按钮必须是对象', path))
     unknownKeys(
       button,
-      ['action', 'label', 'enabled'],
+      ['action', 'label', 'enabled', 'templateCode'],
       path,
       'ACTION_BAR_BUTTON_UNKNOWN_PROPERTY',
       result,
@@ -280,6 +289,24 @@ function diagnoseActionBar(document: DesignerDocument, result: DesignerDiagnosti
       typeof button.enabled !== 'boolean'
     ) {
       result.push(error('ACTION_BAR_BUTTON_VALUE', '动作栏按钮配置不正确', path))
+    }
+    if (button.templateCode !== undefined) {
+      if (button.action !== 'PRINT') {
+        result.push(error('ACTION_BAR_PRINT_TEMPLATE', '只有打印按钮可以绑定打印模板', path))
+      } else if (typeof button.templateCode !== 'string' || !identifier(button.templateCode)) {
+        result.push(
+          error('ACTION_BAR_PRINT_TEMPLATE', '打印模板编码不正确', `${path}.templateCode`),
+        )
+      } else {
+        result.push(
+          ...diagnoseDesignerCatalogReference(
+            catalogs,
+            'PRINT_TEMPLATE',
+            button.templateCode,
+            `${path}.templateCode`,
+          ),
+        )
+      }
     }
   })
 }
@@ -608,7 +635,10 @@ function normalizeContainerBehaviors(nodes: unknown[]): void {
     const slots = raw.slots
     if (!Array.isArray(slots)) continue
     for (const slot of slots) {
-      if (isRecord(slot) && Array.isArray(slot.children)) normalizeContainerBehaviors(slot.children)
+      if (!isRecord(slot)) continue
+      if (!isRecord(slot.behavior)) slot.behavior = createDefaultDesignerContainerBehavior()
+      else if (!('stateRules' in slot.behavior)) slot.behavior.stateRules = []
+      if (Array.isArray(slot.children)) normalizeContainerBehaviors(slot.children)
     }
   }
 }
@@ -715,6 +745,29 @@ function diagnoseContainerBehaviors(
       )
       const childCode = relation?.childEntity.code ?? entityCode
       node.slots.forEach((slot, slotIndex) => {
+        const slotPath = `${nodePath}.slots[${slotIndex}].behavior`
+        const slotBehavior = slot.behavior
+        if (slotBehavior !== undefined) {
+          if (!isRecord(slotBehavior)) {
+            result.push(error('SLOT_BEHAVIOR', '插槽行为必须是对象', slotPath))
+          } else {
+            unknownKeys(
+              slotBehavior,
+              ['stateRules'],
+              slotPath,
+              'SLOT_BEHAVIOR_UNKNOWN_PROPERTY',
+              result,
+            )
+            diagnoseStateRules(
+              slotBehavior.stateRules,
+              document,
+              `${slotPath}.stateRules`,
+              childCode !== document.dataSchema.rootEntity.code,
+              result,
+              ['VISIBLE'],
+            )
+          }
+        }
         visit(slot.children, `${nodePath}.slots[${slotIndex}].children`, childCode)
       })
     })
@@ -1364,7 +1417,7 @@ function diagnoseEventActionConfiguration(
     VALIDATE: [],
     SUBMIT: [],
     RESET: [],
-    PRINT: [],
+    PRINT: ['templateCode'],
     MESSAGE: ['message', 'level'],
     OPEN_MODULE: ['moduleCode'],
     CONFIRM_MODULE: ['moduleCode'],
@@ -1479,11 +1532,58 @@ function diagnoseEventActionConfiguration(
       error('EVENT_ACTION_RESOURCE', '导航资源编码或打开方式不正确', `${path}.configuration`),
     )
   }
+  if (type === 'PRINT' && configuration.templateCode !== undefined) {
+    if (!identifier(configuration.templateCode)) {
+      result.push(
+        error('EVENT_ACTION_PRINT', '打印模板编码不正确', `${path}.configuration.templateCode`),
+      )
+    }
+  }
   if (type === 'HOST_ACTION' && !identifier(configuration.actionCode)) {
     result.push(
       error('EVENT_ACTION_HOST', 'Host 动作编码不正确', `${path}.configuration.actionCode`),
     )
   }
+}
+
+function diagnoseCatalogBoundEventActions(
+  document: DesignerDocument,
+  catalogs: import('./types').FormDesignerCatalogs | undefined,
+  result: DesignerDiagnostic[],
+): void {
+  const visit = (steps: DesignerDocument['eventFlows'][number]['steps'], path: string): void => {
+    steps.forEach((step, index) => {
+      const itemPath = `${path}[${index}]`
+      if (step.stepType === 'CONDITION') {
+        step.branches.forEach((branch, branchIndex) =>
+          visit(branch.steps, `${itemPath}.branches[${branchIndex}].steps`),
+        )
+        visit(step.elseSteps, `${itemPath}.elseSteps`)
+        return
+      }
+      if (step.actionType === 'PRINT' && typeof step.configuration.templateCode === 'string') {
+        result.push(
+          ...diagnoseDesignerCatalogReference(
+            catalogs,
+            'PRINT_TEMPLATE',
+            step.configuration.templateCode,
+            `${itemPath}.configuration.templateCode`,
+          ),
+        )
+      }
+      if (step.actionType === 'HOST_ACTION' && typeof step.configuration.actionCode === 'string') {
+        result.push(
+          ...diagnoseDesignerCatalogReference(
+            catalogs,
+            'HOST_ACTION',
+            step.configuration.actionCode,
+            `${itemPath}.configuration.actionCode`,
+          ),
+        )
+      }
+    })
+  }
+  document.eventFlows.forEach((flow, index) => visit(flow.steps, `$.eventFlows[${index}].steps`))
 }
 
 function collectNodes(roots: DesignerLayoutNode[][]): Map<string, DesignerLayoutNode> {

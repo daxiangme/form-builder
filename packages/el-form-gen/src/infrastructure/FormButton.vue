@@ -1,5 +1,5 @@
 <template>
-  <ElButton v-bind="$attrs">
+  <ElButton class="dx-form-button" v-bind="$attrs">
     <template v-if="icon || $slots.icon" #icon>
       <slot name="icon">
         <DxSvgIcon v-if="icon" :icon="icon" />
@@ -21,3 +21,17 @@ defineProps<{
   icon?: string
 }>()
 </script>
+
+<style scoped>
+.dx-form-button :deep(.el-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.dx-form-button :deep(.dx-form-icon) {
+  display: block;
+  vertical-align: unset;
+}
+</style>

@@ -197,8 +197,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: var(--daxiang-form-space-3);
-  gap: var(--daxiang-form-space-2);
+  padding-bottom: var(--dx-form-space-3);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-schema-inspector {
@@ -207,7 +207,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 .designer-schema-inspector pre {
   max-height: 560px;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   margin: 0;
   overflow: auto;
   color: var(--el-text-color-regular);
@@ -225,17 +225,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   margin: 0;
   flex-direction: column;
   list-style: none;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-schema-inspector li {
   display: grid;
   align-items: start;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: var(--el-fill-color-extra-light);
   border-radius: var(--el-border-radius-base);
   grid-template-columns: auto minmax(160px, 0.6fr) minmax(0, 1fr);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-schema-inspector code {

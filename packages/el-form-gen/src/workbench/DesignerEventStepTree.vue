@@ -174,7 +174,7 @@ function createId(prefix: string): string {
 .designer-event-step-tree {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-step-tree__step {
@@ -195,14 +195,14 @@ function createId(prefix: string): string {
   display: grid;
   min-width: 0;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   color: var(--el-text-color-regular);
   text-align: left;
   background: transparent;
   border: 0;
   cursor: pointer;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-event-step-tree__step > button span {
@@ -217,22 +217,22 @@ function createId(prefix: string): string {
 }
 
 .designer-event-step-tree__branches {
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: var(--el-fill-color-extra-light);
   border-top: 1px solid var(--el-border-color-lighter);
   grid-column: 1 / -1;
 }
 
 .designer-event-step-tree__branches section + section {
-  margin-top: var(--daxiang-form-space-2);
+  margin-top: var(--dx-form-space-2);
 }
 
 .designer-event-step-tree__branches header {
   display: flex;
   align-items: center;
-  padding-bottom: var(--daxiang-form-space-1);
+  padding-bottom: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
   font-size: 12px;
 }
 

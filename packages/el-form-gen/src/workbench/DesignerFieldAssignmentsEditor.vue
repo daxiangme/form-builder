@@ -116,12 +116,12 @@ function readAssignmentDrafts(value: unknown): DesignerFieldAssignment[] {
 .designer-field-assignments-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-field-assignments-editor__row {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 </style>

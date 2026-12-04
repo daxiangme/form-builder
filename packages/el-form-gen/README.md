@@ -20,13 +20,13 @@ pnpm add el-form-gen
 pnpm add el-form-gen vue element-plus
 ```
 
-从 `0.4.0` 升到当前版本：
+从上一版本升到当前版本：
 
 ```bash
-pnpm add el-form-gen@0.5.0
+pnpm add el-form-gen@0.6.0
 ```
 
-破坏性变更与迁移步骤见[版本日志](./CHANGELOG.md)。采集字段见[采集组件](../../docs/guide/capture.md)。
+破坏性变更与迁移步骤见[版本日志](./CHANGELOG.md)。采集字段见[采集组件](../../docs/guide/capture.md)。语言包见[语言](../../docs/guide/locale.md)。
 
 按需宿主（`unplugin-vue-components` 等）只需引入包自身样式。入口会副作用导入所用 Element Plus 组件的 `style/css`，宿主已有的 `--el-*` 变量和全局 `.el-*` 补丁会作用在设计器上，**不必**全量 `element-plus/dist/index.css`，也**不必** `app.use(ElementPlus)`：
 
@@ -56,16 +56,19 @@ import App from './App.vue'
 createApp(App).mount('#app')
 ```
 
-已经全量 `app.use(ElementPlus)` 的工程仍然兼容。默认导出 `ElFormGenPlugin` 只把 `ElFormDesigner` / `ElFormRenderer` 注册为全局组件，不负责安装 Element Plus：
+已经全量 `app.use(ElementPlus)` 的工程仍然兼容。默认导出 `ElFormGenPlugin` 只把 `ElFormDesigner` / `ElFormRenderer` 注册为全局组件，不负责安装 Element Plus。语言包由宿主传入，与 `element-plus/es/locale/lang/*` 任意一种相同：
 
 ```ts
 import { createApp } from 'vue'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import ElFormGenPlugin from 'el-form-gen'
 
 import App from './App.vue'
 
-createApp(App).use(ElFormGenPlugin).mount('#app')
+createApp(App).use(ElFormGenPlugin, { locale: zhCn }).mount('#app')
 ```
+
+也可以给 `ElFormDesigner` / `ElFormRenderer` 传 `:locale`，或不传而跟随宿主已有的 `ElConfigProvider`。三种接法、覆盖单句、以及和文档「国际化」词条的区别见[语言](../../docs/guide/locale.md)。
 
 ## 设计表单
 
@@ -235,7 +238,7 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 
 ## 模块、规则与事件
 
-主表单、弹窗与抽屉共用同一份 `documentVersion: '2.0'` 设计文档。字段高级配置集中管理状态条件、公式与联动、验证规则、提交策略和组件事件；分组、标签页和子表等容器可配置条件显隐。隐藏容器内的字段自动视为不可见，因此不校验、不提交。单个标签页的显隐尚未支持。事件使用可视化步骤与条件分支表达。
+主表单、弹窗与抽屉共用同一份 `documentVersion: '2.0'` 设计文档。字段高级配置集中管理状态条件、公式与联动、验证规则、提交策略和组件事件；分组、标签页和子表等容器可配置条件显隐，单个标签页也可以按条件隐藏。隐藏容器或隐藏页签内的字段自动视为不可见，因此不渲染、不校验、不提交。事件使用可视化步骤与条件分支表达。组件不解释 BPM AO/VO，宿主不要自造第二套 `formJson`。
 
 ![弹窗与抽屉模块设计](https://raw.githubusercontent.com/daxiangme/form-builder/v0.1.1/docs/assets/screenshots/overlay-module-designer.png)
 
@@ -247,7 +250,7 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 
 弹窗和抽屉在运行态使用真实 Element Plus 外壳。组件默认消费 Element Plus CSS Variables，深色模式直接跟随宿主的 `html.dark`。
 
-新建文档默认标签位于顶部且左对齐。圆角取值是 `THEME` 或 0～32 的 4 的倍数像素：`THEME` 跟随宿主 `--el-border-radius-base`；旧档位 `NONE` / `SMALL` / `BASE` / `LARGE` 解码为 0 / 4 / 8 / 12。自定义像素会写入 `--daxiang-form-container-radius` 等变量，而不是空的档位 class。
+新建文档默认标签位于顶部且左对齐。圆角取值是 `THEME` 或 0～32 的 4 的倍数像素：`THEME` 跟随宿主 `--el-border-radius-base`；旧档位 `NONE` / `SMALL` / `BASE` / `LARGE` 解码为 0 / 4 / 8 / 12。自定义像素会写入 `--dx-form-container-radius` 等变量，而不是空的档位 class。
 
 ![表单运行预览](https://raw.githubusercontent.com/daxiangme/form-builder/v0.1.1/docs/assets/screenshots/runtime-preview.png)
 
@@ -255,7 +258,9 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 
 ## 宿主能力 Adapter
 
-基础设计与渲染不要求额外安装 Adapter。上传、目录、数据源、远程验证、OCR、扫码、定位、导航和业务动作需要宿主通过 `FormRuntimeAdapters` 注入相应端口；缺少端口时保留配置和静态外观，真实动作会明确失败关闭。
+基础设计与渲染不要求额外安装 Adapter。上传、数据源、远程验证、OCR、扫码、定位、导航和业务动作需要宿主通过 `FormRuntimeAdapters` 注入相应端口；缺少端口时保留配置和静态外观，真实动作会明确失败关闭。
+
+数据对话框、人员/角色/组织/岗位与表单/流程引用改由与 `adapters` 平级的 `pickerProviders` 注入：宿主按编码注册一个对象声明列、取数、树形与返回处理，表单文档只保存编码、过滤条件与回填映射。参数规范与示例见[数据选择器](../../docs/guide/pickers.md)。分页与选择器按钮文案见[语言](../../docs/guide/locale.md)。
 
 主包同时导出文档门面、运行类型以及本地预览工厂：
 
@@ -263,14 +268,17 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 import {
   createEmptyDesignerDocument,
   createLocalPreviewFormAdapter,
+  createLocalPreviewPickerProviders,
   decodeDesignerDocument,
   diagnoseDesignerDocument,
   serializeDesignerDocument,
   type DesignerDocument,
+  type FormPickerProviderMap,
   type FormRuntimeAdapters,
 } from 'el-form-gen'
 
 const { adapters, dispose } = createLocalPreviewFormAdapter()
+const pickerProviders = createLocalPreviewPickerProviders()
 ```
 
 生产环境由宿主实现 `FormRuntimeAdapters`，并在创建会话时注入。不要把 Token、URL 或回调写入表单文档。OCR、定位、扫码与签名的配置、注入和提交值见[采集组件](../../docs/guide/capture.md)。可选的高德定位工厂：

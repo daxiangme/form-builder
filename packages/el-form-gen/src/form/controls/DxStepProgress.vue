@@ -284,17 +284,17 @@ function sameStepValue(left: StepValue, right: unknown): boolean {
 
 .dx-step-progress.is-vertical .dx-step-progress__list {
   flex-direction: column;
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .dx-step-progress.is-vertical .dx-step-progress__trigger {
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
   text-align: left;
 }
 
 .dx-step-progress.is-vertical .dx-step-progress__tail {
   top: 30px;
-  bottom: calc(var(--daxiang-form-space-3) * -1 + 2px);
+  bottom: calc(var(--dx-form-space-3) * -1 + 2px);
   left: 11px;
   width: 2px;
 }

@@ -3,6 +3,7 @@ import type {
   FormRelationSelectionAdapter,
   FormSubmissionStatusAdapter,
 } from './runtime-session-types'
+import type { FormPreferenceStorageAdapter } from './workbench-preferences'
 
 /** 设计器文档当前稳定版本。 */
 export const DESIGNER_DOCUMENT_VERSION = '2.0' as const
@@ -87,13 +88,24 @@ export interface DesignerSubtableRow {
  *
  * 列标识来自布局节点，字段身份来自 Data Schema；该投影不进入设计文档，也不持有可变节点引用。
  */
+/** 子表列投影定义。 */
 export interface DesignerSubtableColumn {
+  /** 对应布局节点标识。 */
   columnId: string
+  /** 对应字段标识。 */
   fieldId: string
+  /** 对应字段编码。 */
   fieldKey: string
+  /** 列标题。 */
   label: string
+  /** 字段组件类型。 */
   componentType: string
+  /** 字段语义类型。 */
   semanticType: DesignerSemanticType
+  /** 可选自定义列宽（px）；缺省时按组件类型自动计算最小宽度。 */
+  width?: number
+  /** 按组件类型推导的最小列宽（px）。 */
+  minWidth?: number
 }
 
 /**
@@ -417,6 +429,8 @@ export interface DesignerLayoutSlot {
   slotCode: string
   label: string
   children: DesignerLayoutNode[]
+  /** 标签页等具名插槽的条件显隐；与容器行为同构，解码时补齐默认空规则。 */
+  behavior?: DesignerContainerBehavior
 }
 
 /** 显式布局或辅助组件节点。 */
@@ -502,6 +516,8 @@ export interface DesignerActionBarButton {
   action: 'SUBMIT' | 'RESET' | 'PRINT'
   label: string
   enabled: boolean
+  /** 打印按钮绑定的宿主模板编码；仅 `PRINT` 使用，不写 URL 或文件。 */
+  templateCode?: string
 }
 
 /** 表单运行态动作栏配置。 */
@@ -769,9 +785,11 @@ export type DesignerPropertyEditor =
     })
   | (DesignerPropertyEditorBase & {
       type: 'RESOURCE_REFERENCE'
-      resourceType: 'DICTIONARY' | 'PROCESS' | 'FORM' | 'ASSET_POLICY'
+      resourceType: DesignerResourceReferenceType
       unavailableReason: string
     })
+  | (DesignerPropertyEditorBase & { type: 'STRUCTURED_PICKER' })
+  | (DesignerPropertyEditorBase & { type: 'REFERENCE_LOOKUP' })
   | (DesignerPropertyEditorBase & {
       type: 'GRID_SPAN'
       device: DesignerDevice
@@ -969,6 +987,122 @@ export interface FormNavigationAdapter {
     openInNewPage: boolean
     context: FormRuntimeAdapterContext
   }) => Promise<void>
+}
+
+/** 字段配置中保存的稳定外部来源引用；禁止写入 URL、SQL、Token。 */
+export interface DesignerExternalSourceRef {
+  code: string
+  provider?: string
+  sourceId?: string
+  sourceRevision?: number
+}
+
+/** 选择对话框显示列的声明式格式；禁止函数体。 */
+export type DesignerPickerColumnFormat =
+  | { type: 'NONE' }
+  | { type: 'DATE'; pattern: string }
+  | { type: 'DICTIONARY'; dictionaryKey: string }
+  | { type: 'ENUM'; mapping: Record<string, string> }
+
+/** 选择条件允许的比较符。 */
+export type DesignerPickerComparator =
+  'EQ' | 'NE' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'LIKE' | 'IN' | 'NOT_IN' | 'IS_NULL' | 'IS_NOT_NULL'
+
+/** 条件取值来源；禁止自由脚本。 */
+export type DesignerPickerValueSource =
+  | { type: 'FIXED'; value: string | number | boolean | null }
+  | { type: 'FIELD'; fieldId: string }
+  | { type: 'DICTIONARY'; dictionaryKey: string; itemCode?: string }
+  | { type: 'DATE'; expression: 'TODAY' | 'NOW' }
+  | { type: 'DYNAMIC_PARAM'; paramCode: string }
+
+/** 选择对话框的一条查询条件。 */
+export interface DesignerPickerCondition {
+  id: string
+  column: string
+  dataType: 'STRING' | 'NUMBER' | 'BOOLEAN' | 'DATE' | 'DATETIME'
+  comparator: DesignerPickerComparator
+  valueSource: DesignerPickerValueSource
+}
+
+/** 回填映射角色；主键与展示名用于写入控件自身值。 */
+export type DesignerPickerMappingRole = 'PRIMARY_KEY' | 'DISPLAY_NAME' | 'VALUE'
+
+/** 源列到表单字段的受控回填。 */
+export interface DesignerPickerReturnMapping {
+  sourceColumn: string
+  targetFieldId: string
+  role?: DesignerPickerMappingRole
+}
+
+/**
+ * `data-dialog` / `custom-data` 与目录类控件共用的选择绑定。
+ *
+ * 只保存宿主 Provider 编码、联动过滤条件与回填映射。形态、列、树形、左树与取数方式全部由
+ * `pickerProviders` 里注册的 `FormPickerProvider` 声明，不写入表单文档。
+ */
+export interface DesignerStructuredPickerBinding {
+  /** 指向宿主注册的 Provider 编码。 */
+  source: DesignerExternalSourceRef
+  /** 用本表单其他字段的值过滤候选。 */
+  conditions: DesignerPickerCondition[]
+  /** 选中行到表单字段的受控回填。 */
+  returnMappings: DesignerPickerReturnMapping[]
+}
+
+/**
+ * 表单引用 / 流程引用在设计文档中的绑定。
+ *
+ * `source.code` 已指定已发布定义时，运行态跳过「选定义」这一段，直接打开记录选择。
+ */
+export interface DesignerReferenceLookupBinding {
+  /** 已发布表单或流程编码；留空时运行态先让用户选定义。 */
+  source: DesignerExternalSourceRef
+  /** 用本表单其他字段的值过滤候选记录。 */
+  conditions: DesignerPickerCondition[]
+  /** 选中记录到表单字段的受控回填。 */
+  returnMappings: DesignerPickerReturnMapping[]
+}
+
+/** 选择控件写入自身的稳定值。 */
+export interface DesignerPickerFieldValue {
+  id: string
+  label: string
+}
+
+/** 已解析、可供宿主执行的一条条件。 */
+export interface FormResolvedPickerCondition {
+  column: string
+  dataType: DesignerPickerCondition['dataType']
+  comparator: DesignerPickerComparator
+  value: unknown
+}
+
+/** 表单引用或流程引用的主体类型，决定弹窗文案与目录过滤。 */
+export type FormReferenceLookupSubject = 'FORM' | 'PROCESS'
+
+/** iframe 受控资源解析请求。 */
+export interface FormEmbeddedResourceResolveRequest {
+  resourceCode: string
+  context: FormRuntimeAdapterContext
+}
+
+/** iframe 解析结果；URL 只存在于运行期。 */
+export interface FormEmbeddedResourceResolveResult {
+  url: string
+  sandboxSummary: string
+}
+
+/** 把资源编码解析为可加载页面的端口。 */
+export interface FormEmbeddedResourceAdapter {
+  resolve: (
+    request: FormEmbeddedResourceResolveRequest,
+  ) => Promise<FormEmbeddedResourceResolveResult>
+}
+
+/** 事件流或动作栏触发打印时交给宿主的请求。 */
+export interface DesignerPrintRequest {
+  templateCode?: string
 }
 
 /** 人员、组织、角色和岗位等目录选择端口。 */
@@ -1172,12 +1306,41 @@ export interface FormRegionCascadeAdapter {
   }) => Promise<DesignerOption[]>
 }
 
+/** 属性面板从宿主目录选择稳定资源时使用的资源类型。 */
+export type DesignerResourceReferenceType =
+  | 'DICTIONARY'
+  | 'PROCESS'
+  | 'FORM'
+  | 'ASSET_POLICY'
+  | 'OPTION_SOURCE'
+  | 'RESOURCE'
+  | 'PRINT_TEMPLATE'
+  | 'HOST_ACTION'
+  | 'IFRAME'
+
 /** 设计资源目录中的稳定引用项。 */
 export interface FormDesignerReferenceItem {
   code: string
   name: string
   description?: string
   enabled?: boolean
+  /** 同一目录槽内的细分，例如 `FORM` / `PROCESS` / `IFRAME`。 */
+  kind?: string
+  provider?: string
+  sourceId?: string
+  sourceRevision?: number
+  /** 该资源已声明的出站引用，供表单循环引用诊断。 */
+  referencedCodes?: string[]
+}
+
+/**
+ * 可套用到当前设计文档的布局模板。
+ *
+ * `fragment` 只含可序列化布局节点；`fieldKeys` 把模板字段身份对齐到当前文档字段编码。
+ */
+export interface FormDesignerLayoutTemplateItem extends FormDesignerReferenceItem {
+  fragment: DesignerLayoutNode[]
+  fieldKeys?: Record<string, string>
 }
 
 /**
@@ -1236,7 +1399,7 @@ export interface FormDesignerCatalogs {
   dictionaries?: FormDesignerReferenceItem[]
   optionSources?: FormDesignerReferenceItem[]
   serialNumberRules?: FormDesignerReferenceItem[]
-  layoutTemplates?: FormDesignerReferenceItem[]
+  layoutTemplates?: FormDesignerLayoutTemplateItem[]
   resources?: FormDesignerReferenceItem[]
   hostActions?: FormDesignerReferenceItem[]
   printTemplates?: FormDesignerReferenceItem[]
@@ -1272,7 +1435,15 @@ export interface DesignerRuntimeAdapters {
   hostAction?: DesignerHostActionAdapter
   linkageConfirmation?: DesignerLinkageConfirmationAdapter
   navigation?: FormNavigationAdapter
+  /**
+   * 人员、角色、组织与岗位的兼容取数端口。
+   *
+   * 未注册对应 `pickerProviders` 时用它合成一个只有名称与说明两列的 Provider；
+   * 新接入建议直接注册 Provider 以获得列宽、树形与多列搜索能力。
+   */
   directory?: FormDirectoryAdapter
+  /** 把 iframe 资源编码解析为受控 URL。 */
+  embeddedResource?: FormEmbeddedResourceAdapter
   ocr?: FormOcrAdapter
   scan?: FormScanAdapter
   location?: FormLocationAdapter
@@ -1281,6 +1452,8 @@ export interface DesignerRuntimeAdapters {
   challenge?: FormChallengeAdapter
   personalSignature?: FormPersonalSignatureAdapter
   region?: FormRegionCascadeAdapter
+  /** 可选的工作区偏好存储端口；缺省时回退到内存态，组件不直接访问浏览器存储。 */
+  preferenceStorage?: FormPreferenceStorageAdapter
 }
 
 /** 对外公开的运行 Adapter 集合别名。 */

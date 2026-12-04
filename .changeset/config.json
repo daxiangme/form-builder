@@ -2,7 +2,9 @@
   "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
   "changelog": false,
   "commit": false,
-  "fixed": [["@daxiangme/form-core", "@daxiangme/form-adapter", "el-form-gen"]],
+  "fixed": [
+    ["@daxiangme/form-core", "@daxiangme/form-adapter", "el-form-gen", "@daxiangme/form-react"]
+  ],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",

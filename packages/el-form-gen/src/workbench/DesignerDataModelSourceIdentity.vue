@@ -102,16 +102,16 @@ async function copyIdentity(): Promise<void> {
   width: 100%;
   min-width: 0;
   align-items: center;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
   padding: 0 8px;
-  border: 1px solid var(--daxiang-form-border-light, var(--el-border-color-lighter));
+  border: 1px solid var(--dx-form-border-light, var(--el-border-color-lighter));
   border-radius: var(--el-border-radius-base);
-  background: var(--daxiang-form-fill-soft, var(--el-fill-color-extra-light));
-  color: var(--daxiang-form-text, var(--el-text-color-primary));
+  background: var(--dx-form-fill-soft, var(--el-fill-color-extra-light));
+  color: var(--dx-form-text, var(--el-text-color-primary));
 }
 
 .designer-data-model-source.is-local {
-  color: var(--daxiang-form-muted, var(--el-text-color-secondary));
+  color: var(--dx-form-muted, var(--el-text-color-secondary));
 }
 
 .designer-data-model-source :deep(.el-tooltip__trigger) {
@@ -145,25 +145,25 @@ async function copyIdentity(): Promise<void> {
 
 .designer-data-model-source__sep {
   flex: 0 0 auto;
-  color: var(--daxiang-form-muted, var(--el-text-color-secondary));
+  color: var(--dx-form-muted, var(--el-text-color-secondary));
 }
 
 .designer-data-model-source__id {
   min-width: 0;
   flex: 1 1 auto;
-  color: var(--daxiang-form-muted, var(--el-text-color-secondary));
+  color: var(--dx-form-muted, var(--el-text-color-secondary));
   font-family: var(--el-font-family);
   font-variant-numeric: tabular-nums;
 }
 
 .designer-data-model-source__revision {
   flex: 0 0 auto;
-  color: var(--daxiang-form-muted, var(--el-text-color-secondary));
+  color: var(--dx-form-muted, var(--el-text-color-secondary));
 }
 
 .designer-data-model-source__copy {
   flex: 0 0 auto;
   margin-left: auto;
-  color: var(--daxiang-form-muted, var(--el-text-color-secondary));
+  color: var(--dx-form-muted, var(--el-text-color-secondary));
 }
 </style>

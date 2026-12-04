@@ -132,15 +132,27 @@
         :model-value="dateValue"
         :type="datePickerType"
         :format="textConfiguration('format') || undefined"
+        :value-format="dateValueFormat"
         :placeholder="placeholder"
         :clearable="booleanConfiguration('clearable')"
         :disabled="controlDisabled"
-        @update:model-value="updateValue"
+        @update:model-value="updateDateValue"
+      />
+      <ElTimePicker
+        v-else-if="componentType === 'time'"
+        :model-value="timeValue"
+        :format="booleanConfiguration('withSeconds') ? 'HH:mm:ss' : 'HH:mm'"
+        value-format="HH:mm:ss"
+        :placeholder="placeholder || '选择时间'"
+        :clearable="booleanConfiguration('clearable')"
+        :disabled="controlDisabled"
+        @update:model-value="updateTimeValue"
       />
       <ElDatePicker
         v-else-if="componentType === 'date-range'"
-        :model-value="arrayValue"
+        :model-value="dateRangeValue"
         :type="textConfiguration('rangeType') === 'DATETIME' ? 'datetimerange' : 'daterange'"
+        :value-format="textConfiguration('rangeType') === 'DATETIME' ? 'x' : 'YYYY-MM-DD'"
         :range-separator="textConfiguration('separator') || '至'"
         start-placeholder="开始日期"
         end-placeholder="结束日期"
@@ -151,6 +163,7 @@
         v-else-if="componentType === 'date-multiple'"
         :model-value="arrayValue"
         type="dates"
+        value-format="YYYY-MM-DD"
         placeholder="选择多个日期"
         :disabled="controlDisabled"
         @update:model-value="updateValue"
@@ -302,18 +315,39 @@
         <ElTag effect="plain" type="info">审批上下文控件</ElTag>
       </div>
 
-      <DesignerLocalPickerField
-        v-else-if="localPickerTypes.includes(componentType)"
+      <DesignerStructuredPickerField
+        v-else-if="structuredPickerTypes.includes(componentType)"
         :model-value="modelValue"
-        :component-type="componentType"
+        :field="field"
         :icon="componentIcon"
         :button-text="buttonText"
         :disabled="controlDisabled"
         :multiple="localPickerMultiple"
-        :adapter="adapters?.directory"
+        :max-selections="localPickerMultiple ? numberConfiguration('maxSelections') || 0 : 0"
+        :directory-adapter="adapters?.directory"
         :adapter-context="adapterContext"
+        :field-values="fieldValues"
         :control-radius="controlRadius"
         @update:model-value="updateValue"
+        @apply-field-assignments="(source) => emit('apply-field-assignments', source)"
+        @runtime-warning="(message) => emit('runtime-warning', message)"
+      />
+
+      <DesignerReferenceLookupField
+        v-else-if="referenceLookupTypes.includes(componentType)"
+        :model-value="modelValue"
+        :field="field"
+        :subject="componentType === 'process-reference' ? 'PROCESS' : 'FORM'"
+        :icon="componentIcon"
+        :button-text="buttonText"
+        :disabled="controlDisabled"
+        :multiple="localPickerMultiple"
+        :max-selections="localPickerMultiple ? numberConfiguration('maxSelections') || 0 : 0"
+        :adapter-context="adapterContext"
+        :field-values="fieldValues"
+        :control-radius="controlRadius"
+        @update:model-value="updateValue"
+        @apply-field-assignments="(source) => emit('apply-field-assignments', source)"
         @runtime-warning="(message) => emit('runtime-warning', message)"
       />
 
@@ -494,6 +528,9 @@ import {
   cropFormLocationValue,
   FORM_LOCATION_DEFAULT_OUTPUT_FIELDS,
   isFormLocationField,
+  normalizeFormCalendarDate,
+  normalizeFormTimeOfDay,
+  normalizeFormTimestamp,
 } from '@daxiangme/form-core'
 import DesignerLocationPickerDialog from './DesignerLocationPickerDialog.vue'
 import type {
@@ -513,7 +550,8 @@ import DxStepProgress from '../form/controls/DxStepProgress.vue'
 import DesignerDetailField from './DesignerDetailField.vue'
 import DesignerSignatureDialog from './DesignerSignatureDialog.vue'
 import DesignerSignatureSurface from './DesignerSignatureSurface.vue'
-import DesignerLocalPickerField from './DesignerLocalPickerField.vue'
+import DesignerStructuredPickerField from './DesignerStructuredPickerField.vue'
+import DesignerReferenceLookupField from './DesignerReferenceLookupField.vue'
 
 defineOptions({ name: 'DesignerStaticControl' })
 
@@ -545,16 +583,9 @@ const registration = computed(() => findDesignerComponent(props.field.componentT
 const componentType = computed(() => props.field.componentType)
 const componentName = computed(() => registration.value?.name ?? props.field.componentType)
 const componentIcon = computed(() => registration.value?.icon ?? 'ri:error-warning-line')
-const localPickerTypes = [
-  'user',
-  'role',
-  'organization',
-  'post',
-  'custom-data',
-  'process-reference',
-  'form-reference',
-  'data-dialog',
-]
+const directoryPickerTypes = ['user', 'role', 'organization', 'post']
+const structuredPickerTypes = ['custom-data', 'data-dialog', ...directoryPickerTypes]
+const referenceLookupTypes = ['form-reference', 'process-reference']
 const ACTION_FIELD_TYPES = new Set([
   'file',
   'signature',
@@ -563,7 +594,8 @@ const ACTION_FIELD_TYPES = new Set([
   'ocr',
   'position',
   'rich-text',
-  ...localPickerTypes,
+  ...structuredPickerTypes,
+  ...referenceLookupTypes,
 ])
 const controlDisabled = computed(
   () =>
@@ -614,9 +646,33 @@ const stepFinishStatus = computed<'wait' | 'process' | 'finish' | 'error' | 'suc
     ? (status as 'wait' | 'process' | 'finish' | 'error' | 'success')
     : 'success'
 })
-const dateValue = computed(() =>
-  props.modelValue instanceof Date || typeof props.modelValue === 'string' ? props.modelValue : '',
-)
+const dateValueFormat = computed(() => {
+  if (datePickerType.value === 'datetime') return 'x'
+  if (datePickerType.value === 'month') return 'YYYY-MM'
+  if (datePickerType.value === 'year') return 'YYYY'
+  return 'YYYY-MM-DD'
+})
+const dateValue = computed(() => {
+  if (datePickerType.value === 'datetime') {
+    const ts = normalizeFormTimestamp(props.modelValue)
+    return ts !== undefined ? ts : ''
+  }
+  return props.modelValue instanceof Date || typeof props.modelValue === 'string'
+    ? props.modelValue
+    : ''
+})
+const timeValue = computed(() => normalizeFormTimeOfDay(props.modelValue) ?? '')
+const dateRangeValue = computed(() => {
+  if (!Array.isArray(props.modelValue)) return []
+  if (textConfiguration('rangeType') === 'DATETIME') {
+    return props.modelValue
+      .map((item) => normalizeFormTimestamp(item))
+      .filter((item): item is number => item !== undefined)
+  }
+  return props.modelValue
+    .map((item) => normalizeFormCalendarDate(item) ?? (typeof item === 'string' ? item : ''))
+    .filter(Boolean)
+})
 const options = computed<DesignerOption[]>(() =>
   remoteOptions.value.length
     ? remoteOptions.value
@@ -1078,16 +1134,48 @@ async function loadRegionOptions(): Promise<void> {
 }
 
 /** 日期范围变化后交给 Adapter 计算派生值，失败时只保留用户选择。 */
-async function updateDateRange(value: unknown): Promise<void> {
+function updateDateValue(value: unknown): void {
+  if (value === null || value === undefined || value === '') {
+    updateValue(null)
+    return
+  }
+  if (datePickerType.value === 'datetime') {
+    updateValue(normalizeFormTimestamp(value) ?? null)
+    return
+  }
+  if (datePickerType.value === 'date') {
+    updateValue(normalizeFormCalendarDate(value) ?? String(value))
+    return
+  }
   updateValue(value)
+}
+
+function updateTimeValue(value: unknown): void {
+  if (value === null || value === undefined || value === '') {
+    updateValue(null)
+    return
+  }
+  updateValue(normalizeFormTimeOfDay(value) ?? String(value))
+}
+
+async function updateDateRange(value: unknown): Promise<void> {
+  const normalized =
+    Array.isArray(value) && value.length >= 2
+      ? textConfiguration('rangeType') === 'DATETIME'
+        ? value
+            .map((item) => normalizeFormTimestamp(item))
+            .filter((item): item is number => item !== undefined)
+        : value.map((item) => normalizeFormCalendarDate(item) ?? String(item ?? '')).filter(Boolean)
+      : []
+  updateValue(normalized)
   const adapter = props.adapters?.dateRange
-  if (!adapter || !Array.isArray(value) || value.length < 2) return
+  if (!adapter || normalized.length < 2) return
   try {
     await adapter.calculate({
       fieldId: props.field.id,
       fieldCode: props.field.key,
-      startValue: String(value[0] ?? ''),
-      endValue: String(value[1] ?? ''),
+      startValue: String(normalized[0] ?? ''),
+      endValue: String(normalized[1] ?? ''),
       context: props.adapterContext,
     })
   } catch (error) {
@@ -1370,7 +1458,7 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
 .designer-static-control__summary,
 .designer-static-control__position small {
   display: block;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }
@@ -1384,8 +1472,8 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
 .designer-static-control__rich-toolbar {
   display: flex;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
-  gap: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-2);
+  gap: var(--dx-form-space-3);
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-light);
   border-bottom: 1px solid var(--el-border-color-lighter);
@@ -1393,7 +1481,7 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
 
 .designer-static-control__rich-content {
   min-height: 140px;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   outline: none;
 }
 
@@ -1404,7 +1492,7 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
 
 .designer-static-control__unavailable {
   display: grid;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-static-control__unavailable small {
@@ -1424,7 +1512,7 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
 .designer-static-control__scan,
 .designer-static-control__position {
   display: grid;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-static-control__position small,
@@ -1446,7 +1534,7 @@ function toCascaderOption(option: DesignerOption): CascaderOption {
   display: flex;
   align-items: center;
   color: var(--el-text-color-secondary);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-static-control__code-preview > :first-child,

@@ -74,11 +74,11 @@ function readResultKeyDrafts(value: unknown): DesignerResultKey[] {
 .designer-result-keys-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-result-keys-editor__row {
   display: flex;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 </style>

@@ -1,7 +1,8 @@
 import { decodeDesignerDocument, serializeDesignerDocument } from '@daxiangme/form-core'
 import type { DesignerDiagnostic, DesignerDocument } from '@daxiangme/form-core'
 
-const STORAGE_PREFIX = 'daxiang-form:designer-document:v1:'
+const STORAGE_PREFIX = 'dx-form:designer-document:v1:'
+const LEGACY_STORAGE_PREFIX = 'daxiang-form:designer-document:v1:'
 
 /** 本地草稿恢复结果；损坏原文必须保留给用户下载。 */
 export interface DesignerDraftLoadResult {
@@ -15,9 +16,15 @@ export function designerDraftStorageKey(documentId: string): string {
   return `${STORAGE_PREFIX}${encodeURIComponent(documentId || 'standalone')}`
 }
 
-/** 从浏览器本地存储读取并校验独立设计器草稿。 */
+function legacyDesignerDraftStorageKey(documentId: string): string {
+  return `${LEGACY_STORAGE_PREFIX}${encodeURIComponent(documentId || 'standalone')}`
+}
+
+/** 从浏览器本地存储读取并校验独立设计器草稿（兼容旧 `daxiang-form:` 前缀回退读取）。 */
 export function loadDesignerDraft(documentId: string): DesignerDraftLoadResult {
-  const raw = window.localStorage.getItem(designerDraftStorageKey(documentId))
+  const raw =
+    window.localStorage.getItem(designerDraftStorageKey(documentId)) ??
+    window.localStorage.getItem(legacyDesignerDraftStorageKey(documentId))
   if (!raw) return { diagnostics: [] }
   try {
     const decoded = decodeDesignerDocument(JSON.parse(raw) as unknown)
@@ -41,9 +48,10 @@ export function saveDesignerDraft(documentId: string, document: DesignerDocument
   )
 }
 
-/** 清除当前表单隔离草稿。 */
+/** 清除当前表单隔离草稿（同步清理旧前缀残留）。 */
 export function removeDesignerDraft(documentId: string): void {
   window.localStorage.removeItem(designerDraftStorageKey(documentId))
+  window.localStorage.removeItem(legacyDesignerDraftStorageKey(documentId))
 }
 
 /** 下载规范化设计文档或损坏草稿原文。 */

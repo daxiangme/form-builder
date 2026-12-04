@@ -2,8 +2,8 @@
   <ElDialog
     :model-value="modelValue"
     :title="title"
-    :class="['daxiang-form-modal', dialogClass, dialogRadiusBind.class]"
-    width="var(--daxiang-form-modal-width)"
+    :class="['dx-form-modal', dialogClass, dialogRadiusBind.class]"
+    width="var(--dx-form-modal-width)"
     :style="modalStyle"
     :align-center="alignCenter"
     :draggable="draggable"
@@ -16,24 +16,31 @@
     @update:model-value="handleModelValueUpdate"
     @closed="emit('closed')"
   >
-    <div v-loading="loading" class="daxiang-form-modal__body">
+    <div v-loading="loading" class="dx-form-modal__body">
       <slot />
     </div>
 
     <template v-if="showFooter || $slots.footer" #footer>
       <slot name="footer" :busy="busy" :close="requestClose" :confirm="requestConfirm">
-        <ElButton v-if="showCancel" :disabled="busy" @click="requestClose">
-          {{ cancelText }}
-        </ElButton>
-        <ElButton
-          v-if="showConfirm"
-          type="primary"
-          :loading="confirmLoading"
-          :disabled="confirmDisabled || loading"
-          @click="requestConfirm"
-        >
-          {{ confirmText }}
-        </ElButton>
+        <div class="dx-form-modal__footer">
+          <div class="dx-form-modal__footer-leading">
+            <slot name="footer-leading" />
+          </div>
+          <div class="dx-form-modal__footer-actions">
+            <ElButton v-if="showCancel" :disabled="busy" @click="requestClose">
+              {{ resolvedCancelText }}
+            </ElButton>
+            <ElButton
+              v-if="showConfirm"
+              type="primary"
+              :loading="confirmLoading"
+              :disabled="confirmDisabled || loading"
+              @click="requestConfirm"
+            >
+              {{ resolvedConfirmText }}
+            </ElButton>
+          </div>
+        </div>
       </slot>
     </template>
   </ElDialog>
@@ -43,6 +50,7 @@
 import { computed, type CSSProperties } from 'vue'
 import { DESIGNER_DIALOG_DEFAULT_RADIUS_PX, type DesignerRadiusValue } from '@daxiangme/form-core'
 import { designerDialogRadiusBind } from '../designer-radius-style'
+import { useFormLocale } from './use-form-locale'
 
 defineOptions({ name: 'FormModalShell' })
 
@@ -62,7 +70,9 @@ const props = withDefaults(
     showCancel?: boolean
     showConfirm?: boolean
     showClose?: boolean
+    /** 取消按钮文案；未传时跟随当前 Element Plus 语言。 */
     cancelText?: string
+    /** 确认按钮文案；未传时跟随当前 Element Plus 语言。 */
     confirmText?: string
     destroyOnClose?: boolean
     closeOnClickModal?: boolean
@@ -77,7 +87,7 @@ const props = withDefaults(
     dialogClass: '',
     radius: DESIGNER_DIALOG_DEFAULT_RADIUS_PX,
     width: 640,
-    maxHeight: 'calc(100vh - var(--daxiang-form-space-4) * 2)',
+    maxHeight: 'calc(100vh - var(--dx-form-space-4) * 2)',
     loading: false,
     confirmLoading: false,
     confirmDisabled: false,
@@ -85,8 +95,6 @@ const props = withDefaults(
     showCancel: true,
     showConfirm: true,
     showClose: true,
-    cancelText: '取消',
-    confirmText: '确认',
     destroyOnClose: true,
     closeOnClickModal: true,
     closeOnPressEscape: true,
@@ -104,16 +112,19 @@ const emit = defineEmits<{
   closed: []
 }>()
 
+const formLocale = useFormLocale()
+const resolvedCancelText = computed(() => props.cancelText || formLocale.text('cancel'))
+const resolvedConfirmText = computed(() => props.confirmText || formLocale.text('confirm'))
 const busy = computed(() => props.loading || props.confirmLoading)
 const bodyClass = computed(() =>
   props.flushContentVertical
-    ? 'daxiang-form-modal__content daxiang-form-modal__content--flush-vertical'
-    : 'daxiang-form-modal__content',
+    ? 'dx-form-modal__content dx-form-modal__content--flush-vertical'
+    : 'dx-form-modal__content',
 )
 const dialogRadiusBind = computed(() => designerDialogRadiusBind(props.radius))
 const modalStyle = computed<CSSProperties>(() => ({
-  '--daxiang-form-modal-width': typeof props.width === 'number' ? `${props.width}px` : props.width,
-  '--daxiang-form-modal-max-height':
+  '--dx-form-modal-width': typeof props.width === 'number' ? `${props.width}px` : props.width,
+  '--dx-form-modal-max-height':
     typeof props.maxHeight === 'number' ? `${props.maxHeight}px` : props.maxHeight,
   ...dialogRadiusBind.value.style,
 }))
@@ -141,31 +152,55 @@ defineExpose({ busy, requestClose, requestConfirm })
 </script>
 
 <style>
-.daxiang-form-modal.el-dialog {
+.dx-form-modal.el-dialog {
   display: flex;
   flex-direction: column;
-  max-width: calc(100vw - var(--daxiang-form-space-4) * 2);
-  max-height: var(--daxiang-form-modal-max-height);
+  max-width: calc(100vw - var(--dx-form-space-4) * 2);
+  max-height: var(--dx-form-modal-max-height);
   overflow: hidden;
 }
 
-.daxiang-form-modal .el-dialog__header,
-.daxiang-form-modal .el-dialog__footer {
+.dx-form-modal .el-dialog__header,
+.dx-form-modal .el-dialog__footer {
   flex: 0 0 auto;
 }
 
-.daxiang-form-modal .el-dialog__body.daxiang-form-modal__content {
+.dx-form-modal .dx-form-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--dx-form-space-2) var(--dx-form-space-3);
+  width: 100%;
+}
+
+.dx-form-modal .dx-form-modal__footer-leading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: min-content;
+}
+
+.dx-form-modal .dx-form-modal__footer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+}
+
+.dx-form-modal .el-dialog__body.dx-form-modal__content {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
 
-.daxiang-form-modal .el-dialog__body.daxiang-form-modal__content--flush-vertical {
+.dx-form-modal .el-dialog__body.dx-form-modal__content--flush-vertical {
   padding-block: 0;
 }
 
-.daxiang-form-modal .daxiang-form-modal__body {
+.dx-form-modal .dx-form-modal__body {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
@@ -173,7 +208,7 @@ defineExpose({ busy, requestClose, requestConfirm })
   flex-direction: column;
 }
 
-.daxiang-form-modal .daxiang-form-modal__body > .daxiang-form-session {
+.dx-form-modal .dx-form-modal__body > .dx-form-session {
   flex: 1 1 auto;
   min-height: 0;
   max-height: 100%;

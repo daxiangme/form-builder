@@ -61,14 +61,24 @@ export function projectDesignerSubtableColumns(
     const field = fieldMap.get(node.fieldId)
     if (!options.includeHidden && (field?.display.hidden || field?.componentType === 'hidden'))
       return []
+    const rawColumnWidth = field?.configuration?.columnWidth
+    const width =
+      typeof rawColumnWidth === 'number' && Number.isFinite(rawColumnWidth) && rawColumnWidth >= 80
+        ? Math.min(800, Math.round(rawColumnWidth))
+        : undefined
+    const baseColumn: DesignerSubtableColumn = {
+      columnId: node.id,
+      fieldId: node.fieldId,
+      fieldKey: field?.key ?? node.fieldId,
+      label: field?.label ?? '失效字段',
+      componentType: field?.componentType ?? 'unknown',
+      semanticType: field?.semanticType ?? 'STRING',
+      width,
+    }
     return [
       {
-        columnId: node.id,
-        fieldId: node.fieldId,
-        fieldKey: field?.key ?? node.fieldId,
-        label: field?.label ?? '失效字段',
-        componentType: field?.componentType ?? 'unknown',
-        semanticType: field?.semanticType ?? 'STRING',
+        ...baseColumn,
+        minWidth: width ?? columnMinimumWidth(baseColumn),
       },
     ]
   })
@@ -87,7 +97,11 @@ export function createDesignerSubtableGridLayout(
 ): DesignerSubtableGridLayout {
   const indexWidth = normalizeFixedWidth(options.indexWidth, 56)
   const actionWidth = normalizeFixedWidth(options.actionWidth, 120)
-  const dataTracks = columns.map((column) => `minmax(${columnMinimumWidth(column)}px, 1fr)`)
+  const dataTracks = columns.map((column) =>
+    column.width
+      ? `${column.width}px`
+      : `minmax(${column.minWidth ?? columnMinimumWidth(column)}px, 1fr)`,
+  )
   const tracks = [
     ...(options.showIndex ? [`${indexWidth}px`] : []),
     ...dataTracks,
@@ -95,7 +109,10 @@ export function createDesignerSubtableGridLayout(
   ]
   const minimumWidth =
     (options.showIndex ? indexWidth : 0) +
-    columns.reduce((total, column) => total + columnMinimumWidth(column), 0) +
+    columns.reduce(
+      (total, column) => total + (column.width ?? column.minWidth ?? columnMinimumWidth(column)),
+      0,
+    ) +
     (options.showActions ? actionWidth : 0)
 
   return {

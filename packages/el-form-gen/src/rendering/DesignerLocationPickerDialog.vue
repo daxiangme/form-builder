@@ -6,7 +6,7 @@
     :width="dialogWidth"
     :radius="dialogRadius"
     max-height="calc(100vh - 48px)"
-    dialog-class="daxiang-form-location-picker-dialog"
+    dialog-class="dx-form-location-picker-dialog"
     confirm-text="确认"
     cancel-text="取消"
     :loading="binding"
@@ -170,7 +170,7 @@ onBeforeUnmount(() => teardown())
 </script>
 
 <style>
-.daxiang-form-location-picker-dialog .daxiang-form-modal__body {
+.dx-form-location-picker-dialog .dx-form-modal__body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -183,14 +183,14 @@ onBeforeUnmount(() => teardown())
   flex: 1 1 auto;
   min-height: min(560px, calc(100vh - 220px));
   grid-template-rows: auto minmax(280px, 1fr);
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .designer-location-picker__search {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-location-picker__canvas {

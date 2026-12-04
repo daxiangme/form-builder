@@ -7,6 +7,7 @@
 普通 Vue 宿主只从 `el-form-gen` 导入：
 
 ```ts
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import {
   createDesignerRuntimeSession,
   type DesignerRelationValueStore,
@@ -32,7 +33,7 @@ async function save(batch: DesignerSubmissionBatch): Promise<void> {
 ```
 
 ```vue
-<ElFormRenderer :session="session" show-toolbar @submission="save" />
+<ElFormRenderer :session="session" :locale="zhCn" show-toolbar @submission="save" />
 ```
 
 `document` 是 `DesignerDocument`；`initialState` 是 `DesignerRelationValueStore`；`adapters` 是 `FormRuntimeAdapters`。`saveAtomicBatch` 是宿主自己的保存逻辑，不是组件库导出函数。网络错误没有确定执行结果时，应向 `applyReceipt` 传入原 `sessionId`、`submissionId` 和 `status: 'UNKNOWN'`。
@@ -45,7 +46,7 @@ async function save(batch: DesignerSubmissionBatch): Promise<void> {
 
 ## 会话 API
 
-`createDesignerRuntimeSession(options)` 接受 `document`、`initialState`、`mode`、`fieldRuntimePolicy`、`fieldRuntimePolicyFallback`、`relationRuntimePolicy`、`adapters`、`adapterContext` 和 `limits`。`EDIT` / `READ_ONLY` / `DETAIL` 需要宿主提供初始身份及版本。没有初始值的 `CREATE` 创建新根行。`compatibility: 'LEGACY'` 仅供旧一级桥接使用，不应用于关系保存。
+`createDesignerRuntimeSession(options)` 接受 `document`、`initialState`、`mode`、`fieldRuntimePolicy`、`fieldRuntimePolicyFallback`、`relationRuntimePolicy`、`adapters`、`pickerProviders`、`adapterContext` 和 `limits`。`EDIT` / `READ_ONLY` / `DETAIL` 需要宿主提供初始身份及版本。没有初始值的 `CREATE` 创建新根行。`compatibility: 'LEGACY'` 仅供旧一级桥接使用，不应用于关系保存。数据选择器注册表在创建会话时注入，不要再传给 Renderer；语言包仍传给 `ElFormRenderer` 的 `locale`，见[语言](guide/locale.md)。
 
 | 方法或属性                                                     | 用途                                                                    |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -89,7 +90,7 @@ async function save(batch: DesignerSubmissionBatch): Promise<void> {
 
 事件字段引用支持 `ROOT`、`CURRENT_ROW` 与 `ANCESTOR`；祖先表达式使用 `ancestorDepth: 1` 访问直接父行，`2` 访问上两层。`SET_FIELD` / `CLEAR_FIELD` 动作配置 `scope, ancestorDepth?`；`COPY_FIELD` 分别配置 `sourceScope, sourceAncestorDepth?, targetScope, targetAncestorDepth?`。按字段 ID 推导的旧默认作用域只在当前行和真实祖先链内查找。
 
-`ElFormRenderer` 的新入口只接受 `session` 以及 `device`、`activeModule`、`overlayOnly`、`showToolbar` 展示属性，事件为 `submission`、`runtime-warning`、`overlay-closed`、`overlay-open-failed` 和动作通知 `action`。旧入口接受 `document` / `modelValue` 等原属性，继续发出 `update:modelValue`、`submit`、`reset`。TypeScript 互斥 Props 与运行诊断同时阻止两套输入混用。
+`ElFormRenderer` 的新入口只接受 `session` 以及 `device`、`activeModule`、`overlayOnly`、`showToolbar`、`locale` 展示属性，事件为 `submission`、`runtime-warning`、`overlay-closed`、`overlay-open-failed` 和动作通知 `action`。旧入口接受 `document` / `modelValue` 等原属性，继续发出 `update:modelValue`、`submit`、`reset`。TypeScript 互斥 Props 与运行诊断同时阻止两套输入混用。
 
 ## 身份与作用域
 
@@ -248,14 +249,10 @@ session.applyReceipt(receipt)
 
 三个发布包需要使用相同的新版本：`el-form-gen`、`@daxiangme/form-core` 和 `@daxiangme/form-adapter`。普通 Vue 宿主从 `el-form-gen` 导入公共能力，不依赖仓库源码路径或修改 `node_modules`。不要覆盖已发布的 0.2.0。
 
-## 宿主边界与验收
+## 宿主边界
 
 Adapter 工厂允许通过 `extras` 注入关系端口。业务路径、认证、租户、响应包络、幂等记录和事务语义均由宿主管理；组件包不为尚未确定的服务端协议拼接地址。
 
-不透明宿主引用只存在运行值和 Adapter 上下文中，不写入设计文档、Schema、演示数据、日志或公开截图。仓库关系演示仅使用公开虚拟记录。
+不透明宿主引用只存在运行值和 Adapter 上下文中，不写入设计文档或 Schema。
 
-交付前使用格式、Lint、类型检查、生产构建、真实浏览器人工操作及仓库外 tarball 消费构建。应人工核对不同父行下的孙表隔离、复制与弹层取消、共享目标的独立授权编辑、分页选择、身份回填、拒绝后保留输入、未知结果恢复和连续保存不重放。仓库不新增或运行自动化测试代码。
-
-OCR、定位、扫码与签名的设计配置和 Adapter 注入见[采集组件](guide/capture.md)。
-
-本轮组件验收、仓库验收、消费工程验收与未完成项见[Issue #1 0.3.0 验收记录](acceptance/issue-1-0.3.0.md)。
+OCR、定位、扫码与签名的设计配置和 Adapter 注入见[采集组件](guide/capture.md)。数据选择器见[数据选择器](guide/pickers.md)。语言包见[语言](guide/locale.md)。

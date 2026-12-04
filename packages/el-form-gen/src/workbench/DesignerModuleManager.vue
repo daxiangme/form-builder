@@ -113,7 +113,7 @@ function addModule(command: string | number | object): void {
 
 .designer-module-manager > header {
   display: flex;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
@@ -133,7 +133,7 @@ function addModule(command: string | number | object): void {
 .designer-module-manager__scroll {
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   overflow: hidden auto;
 }
 
@@ -143,7 +143,7 @@ function addModule(command: string | number | object): void {
   width: 100%;
   min-width: 0;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   color: var(--el-text-color-regular);
   text-align: left;
   background: transparent;
@@ -151,7 +151,7 @@ function addModule(command: string | number | object): void {
   border-radius: var(--el-border-radius-base);
   cursor: pointer;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-module-manager__item:hover,
@@ -173,12 +173,12 @@ function addModule(command: string | number | object): void {
 }
 
 .designer-module-manager__add {
-  padding-top: var(--daxiang-form-space-2);
+  padding-top: var(--dx-form-space-2);
   border-top: 1px solid var(--el-border-color-extra-light);
 }
 
 .designer-module-manager__add .el-button {
   justify-content: flex-start;
-  padding-inline: var(--daxiang-form-space-2);
+  padding-inline: var(--dx-form-space-2);
 }
 </style>

@@ -1,5 +1,6 @@
 export * from './types'
 export * from './local/create-local-preview-form-adapter'
+export * from './local/create-local-preview-picker-providers'
 export * from './local/create-local-relation-form-adapter'
 export * from './dx-bpm/create-dx-bpm-form-adapter'
 export * from './location/create-amap-location-adapter'

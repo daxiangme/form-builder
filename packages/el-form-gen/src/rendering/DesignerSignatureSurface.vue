@@ -66,7 +66,7 @@ const emit = defineEmits<{
 <style scoped>
 .designer-signature-surface {
   display: grid;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-signature-surface__preview {
@@ -75,7 +75,7 @@ const emit = defineEmits<{
   min-height: 96px;
   align-items: center;
   justify-content: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   overflow: hidden;
   appearance: none;
   background: var(--el-bg-color);
@@ -102,6 +102,6 @@ const emit = defineEmits<{
 .designer-signature-surface__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 </style>

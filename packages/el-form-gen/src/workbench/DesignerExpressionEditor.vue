@@ -507,12 +507,12 @@ function isExpressionFunction(value: unknown): value is DesignerExpressionFuncti
   display: flex;
   width: 100%;
   min-width: 0;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   flex-direction: column;
   background: var(--el-fill-color-extra-light);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--el-border-radius-base);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-expression-editor.is-nested {
@@ -524,7 +524,7 @@ function isExpressionFunction(value: unknown): value is DesignerExpressionFuncti
   min-width: 0;
   align-items: center;
   grid-template-columns: minmax(110px, 0.7fr) minmax(140px, 1fr) minmax(160px, 1.3fr);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-expression-editor__kind {
@@ -533,10 +533,10 @@ function isExpressionFunction(value: unknown): value is DesignerExpressionFuncti
 
 .designer-expression-editor__arguments {
   display: flex;
-  padding-left: var(--daxiang-form-space-3);
+  padding-left: var(--dx-form-space-3);
   flex-direction: column;
   border-left: 2px solid var(--el-color-primary-light-7);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-expression-editor__argument {
@@ -544,7 +544,7 @@ function isExpressionFunction(value: unknown): value is DesignerExpressionFuncti
   min-width: 0;
   align-items: start;
   grid-template-columns: 56px minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-expression-editor__argument > span {
@@ -559,7 +559,7 @@ function isExpressionFunction(value: unknown): value is DesignerExpressionFuncti
   }
 
   .designer-expression-editor__arguments {
-    padding-left: var(--daxiang-form-space-2);
+    padding-left: var(--dx-form-space-2);
   }
 
   .designer-expression-editor__argument {

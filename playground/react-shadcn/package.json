@@ -1,0 +1,25 @@
+{
+  "name": "@daxiangme/form-react-playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json --noEmit && vite build"
+  },
+  "dependencies": {
+    "@daxiangme/form-adapter": "0.7.0",
+    "@daxiangme/form-core": "0.7.0",
+    "@daxiangme/form-react": "0.7.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.1.4",
+    "tailwindcss": "^4.3.5"
+  }
+}

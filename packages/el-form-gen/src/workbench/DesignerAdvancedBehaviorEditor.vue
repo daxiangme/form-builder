@@ -703,8 +703,8 @@ function cloneValue<T>(value: T): T {
 .designer-advanced-behavior__event-heading {
   display: flex;
   align-items: center;
-  margin-bottom: var(--daxiang-form-space-3);
-  gap: var(--daxiang-form-space-2);
+  margin-bottom: var(--dx-form-space-3);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-advanced-behavior__event-heading > div {
@@ -716,7 +716,7 @@ function cloneValue<T>(value: T): T {
 .designer-advanced-behavior__validation-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--daxiang-form-space-3);
+  gap: 0 var(--dx-form-space-3);
 }
 
 .designer-advanced-behavior__validation-meta {
@@ -757,7 +757,7 @@ function cloneValue<T>(value: T): T {
 }
 
 .designer-advanced-behavior__diagnostics {
-  margin-top: var(--daxiang-form-space-3);
+  margin-top: var(--dx-form-space-3);
 }
 
 .designer-advanced-behavior__diagnostics :deep(.el-alert__content) {

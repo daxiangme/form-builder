@@ -19,6 +19,9 @@
         @keydown.end.prevent="selectRelative(items.length - 1, 0)"
       >
         {{ item.label }}
+        <small v-if="item.behavior?.stateRules.length" class="designer-tabs-frame__condition"
+          >有条件</small
+        >
       </button>
     </div>
 
@@ -76,7 +79,7 @@ function selectRelative(currentIndex: number, offset: number): void {
 <style scoped>
 .designer-tabs-frame {
   min-width: 0;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
 }
 
 .designer-tabs-frame__nav {
@@ -91,7 +94,7 @@ function selectRelative(currentIndex: number, offset: number): void {
   position: relative;
   flex: 0 0 auto;
   min-height: 34px;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   color: var(--el-text-color-regular);
   background: transparent;
   border: 0;
@@ -114,11 +117,18 @@ function selectRelative(currentIndex: number, offset: number): void {
   font-weight: 500;
 }
 
+.designer-tabs-frame__condition {
+  margin-left: var(--dx-form-space-1);
+  color: var(--el-color-warning);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .designer-tabs-frame__tab.is-active::after {
   position: absolute;
-  right: var(--daxiang-form-space-2);
+  right: var(--dx-form-space-2);
   bottom: -1px;
-  left: var(--daxiang-form-space-2);
+  left: var(--dx-form-space-2);
   height: 2px;
   background: var(--el-color-primary);
   content: '';
@@ -142,19 +152,19 @@ function selectRelative(currentIndex: number, offset: number): void {
 }
 
 .designer-tabs-frame.is-border-card .designer-tabs-frame__content {
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   border: 1px solid var(--el-border-color-light);
   border-top: 0;
 }
 
 .designer-tabs-frame__content {
   min-width: 0;
-  padding-top: var(--daxiang-form-space-2);
+  padding-top: var(--dx-form-space-2);
 }
 
 .designer-tabs-frame__empty {
   min-height: 44px;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   color: var(--el-text-color-secondary);
   text-align: center;
 }

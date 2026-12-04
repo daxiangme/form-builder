@@ -243,7 +243,7 @@ function containerLabel(container: DesignerContainerNode): string {
 .designer-validation-rule-configuration {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--daxiang-form-space-3);
+  gap: 0 var(--dx-form-space-3);
 }
 
 .designer-validation-rule-configuration > :only-child,

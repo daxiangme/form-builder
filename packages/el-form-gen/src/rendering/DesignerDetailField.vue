@@ -205,6 +205,9 @@ function formatValue(value: unknown): string {
   if (isEmptyValue(value)) return emptyText
   if (props.field.componentType === 'number' && typeof value === 'number')
     return formatNumber(value)
+  if (props.field.componentType === 'time') {
+    return typeof value === 'string' ? value : String(value)
+  }
   if (['date', 'date-range', 'date-multiple'].includes(props.field.componentType))
     return formatDateValue(value)
   if (hasOptionSemantics()) return formatOptionValue(value)
@@ -348,7 +351,7 @@ function booleanConfiguration(key: string): boolean {
 <style scoped>
 .designer-detail-field {
   min-width: 0;
-  padding: var(--daxiang-form-space-2) 0;
+  padding: var(--dx-form-space-2) 0;
 }
 
 .designer-detail-field.is-compact {
@@ -359,9 +362,9 @@ function booleanConfiguration(key: string): boolean {
   display: flex;
   min-width: 0;
   align-items: center;
-  margin-bottom: var(--daxiang-form-space-1);
+  margin-bottom: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
   font-size: 12px;
 }
 
@@ -378,7 +381,7 @@ function booleanConfiguration(key: string): boolean {
 
 .designer-detail-field__help {
   display: block;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
   line-height: 18px;
 }
@@ -396,7 +399,7 @@ function booleanConfiguration(key: string): boolean {
 .designer-detail-field__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-detail-field__opinion {
@@ -412,7 +415,7 @@ function booleanConfiguration(key: string): boolean {
 .designer-detail-field__meta > span {
   display: inline-flex;
   flex-direction: column;
-  padding: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-1) var(--dx-form-space-2);
   background: var(--el-fill-color-light);
   border-radius: var(--el-border-radius-small);
 }

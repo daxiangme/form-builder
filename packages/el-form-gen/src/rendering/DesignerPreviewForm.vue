@@ -1,31 +1,33 @@
 <template>
-  <div v-if="inputError" class="daxiang-form">
-    <ElEmpty :description="inputError" />
-  </div>
-  <DesignerSessionForm
-    v-else-if="session"
-    :session="session"
-    :device="device"
-    :active-module="activeModule"
-    :overlay-only="overlayOnly"
-    :show-toolbar="showToolbar"
-    @submission="emit('submission', $event)"
-    @runtime-warning="emit('runtime-warning', $event)"
-    @overlay-closed="emit('overlay-closed')"
-    @overlay-open-failed="emit('overlay-open-failed', $event)"
-    @action="emit('action', $event)"
-  />
-  <DesignerLegacyForm
-    v-else-if="legacyProps"
-    v-bind="legacyProps"
-    @update:model-value="emit('update:modelValue', $event)"
-    @submit="emit('submit', $event)"
-    @reset="emit('reset', $event)"
-    @action="emit('action', $event)"
-    @runtime-warning="emit('runtime-warning', $event)"
-    @overlay-closed="emit('overlay-closed')"
-    @overlay-open-failed="emit('overlay-open-failed', $event)"
-  />
+  <FormConfigProvider :locale="locale">
+    <div v-if="inputError" class="dx-form">
+      <ElEmpty :description="inputError" />
+    </div>
+    <DesignerSessionForm
+      v-else-if="session"
+      :session="session"
+      :device="device"
+      :active-module="activeModule"
+      :overlay-only="overlayOnly"
+      :show-toolbar="showToolbar"
+      @submission="emit('submission', $event)"
+      @runtime-warning="emit('runtime-warning', $event)"
+      @overlay-closed="emit('overlay-closed')"
+      @overlay-open-failed="emit('overlay-open-failed', $event)"
+      @action="emit('action', $event)"
+    />
+    <DesignerLegacyForm
+      v-else-if="legacyProps"
+      v-bind="legacyProps"
+      @update:model-value="emit('update:modelValue', $event)"
+      @submit="emit('submit', $event)"
+      @reset="emit('reset', $event)"
+      @action="emit('action', $event)"
+      @runtime-warning="emit('runtime-warning', $event)"
+      @overlay-closed="emit('overlay-closed')"
+      @overlay-open-failed="emit('overlay-open-failed', $event)"
+    />
+  </FormConfigProvider>
 </template>
 
 <script setup lang="ts">
@@ -37,6 +39,7 @@ import type {
   DesignerSubmissionProjection,
 } from '@daxiangme/form-core'
 import type { ElFormRendererLegacyProps, ElFormRendererProps } from './el-form-renderer-props'
+import FormConfigProvider from '../infrastructure/FormConfigProvider.vue'
 import DesignerLegacyForm from './DesignerLegacyForm.vue'
 import DesignerSessionForm from './DesignerSessionForm.vue'
 
@@ -70,10 +73,11 @@ const inputError = computed(() => {
       props.fieldRuntimePolicy !== undefined ||
       props.fieldRuntimePolicyFallback !== undefined ||
       props.adapters !== undefined ||
+      props.pickerProviders !== undefined ||
       props.adapterContext !== undefined ||
       props.initialOverlayCode !== undefined
     )
-      return 'session 与 document、modelValue、mode、权限或 Adapter 输入不能混用'
+      return 'session 与 document、modelValue、mode、权限、Adapter 或数据选择器输入不能混用'
     return ''
   }
   if (!props.document) return '请提供 document 或已创建的 runtime session'

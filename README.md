@@ -13,7 +13,9 @@
 - 主表单、弹窗、抽屉、响应式栅格、行子表、块子表，以及嵌套关系与多对多。
 - 状态条件、公式计算、字段联动、验证规则与声明式事件流。
 - Element Plus 控件、浅色/深色主题和受控圆角样式。新建文档默认顶部左对齐；`THEME` 跟随宿主 `--el-border-radius-base`，自定义圆角为 0～32 的 4 的倍数 px，旧档位 `NONE` / `SMALL` / `BASE` / `LARGE` 解码为 0 / 4 / 8 / 12。
-- 文件、数据源、远程验证、OCR、扫码、定位、导航、动态选项、日期范围、验证码、个人签名、地区级联与宿主动作 Adapter 端口。采集组件的设计配置、注入与取值见[采集组件](docs/guide/capture.md)。
+- 文件、数据源、远程验证、OCR、扫码、定位、导航、动态选项、日期范围、验证码、个人签名、地区级联、受控页面与宿主动作 Adapter 端口。采集组件的设计配置、注入与取值见[采集组件](docs/guide/capture.md)。组件不解释 BPM AO/VO；宿主不要自造第二套 `formJson`。
+- 数据对话框、人员/角色/组织/岗位、表单/流程引用共用一套 Picker Provider 规范：宿主按编码注册一个对象声明列、取数、树形与返回处理，表单只保存编码、过滤条件与回填映射。见[数据选择器](docs/guide/pickers.md)。
+- Element Plus 语言由宿主传入，与 `app.use(ElementPlus, { locale })` 相同。分页与选择器文案跟随同一份配置。见[语言](docs/guide/locale.md)。
 - 运行模式 `CREATE` / `EDIT` / `READ_ONLY` / `DETAIL`，以及按字段 ID 生效的三态运行策略 `HIDDEN` / `READ_ONLY` / `EDITABLE`。
 - 现代 ESM、完整 TypeScript 类型声明和独立 CSS 产物。
 
@@ -33,13 +35,13 @@ pnpm add el-form-gen
 pnpm add el-form-gen vue element-plus
 ```
 
-从 `0.4.0` 升到当前版本：
+从上一版本升到当前版本：
 
 ```bash
-pnpm add el-form-gen@0.5.0
+pnpm add el-form-gen@0.6.0
 ```
 
-破坏性变更、定位值迁移和目录改造见[版本日志](CHANGELOG.md)。采集字段见[采集组件](docs/guide/capture.md)。
+破坏性变更、定位值迁移和目录改造见[版本日志](CHANGELOG.md)。采集字段见[采集组件](docs/guide/capture.md)。语言包见[语言](docs/guide/locale.md)。
 
 按需宿主（`unplugin-vue-components` 等）只需引入包自身样式。入口会副作用导入所用 Element Plus 组件的 `style/css`，宿主已有的 `--el-*` 变量和全局 `.el-*` 补丁会作用在设计器上，不必全量 `element-plus/dist/index.css`，也不必 `app.use(ElementPlus)`：
 
@@ -72,14 +74,20 @@ createApp(App).mount('#app')
 ```ts
 import { createApp } from 'vue'
 import ElementPlus from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import ElFormGenPlugin from 'el-form-gen'
 
 import App from './App.vue'
 
-createApp(App).use(ElementPlus).use(ElFormGenPlugin).mount('#app')
+createApp(App)
+  .use(ElementPlus, { locale: zhCn })
+  .use(ElFormGenPlugin, { locale: zhCn })
+  .mount('#app')
 ```
 
 全局注册名是 `ElFormDesigner` 与 `ElFormRenderer`。
+
+语言包由宿主传入，与 Element Plus 配置相同：把项目里已在用的 `element-plus/es/locale/lang/*` 原样传给组件 `:locale` 或插件。不传则跟随宿主已有的 `ElConfigProvider`。接法、覆盖单句、以及和文档「国际化」词条的区别见[语言](docs/guide/locale.md)。
 
 ## 设计表单
 
@@ -251,7 +259,7 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 
 ## 字段规则与事件流
 
-字段高级配置集中管理状态条件、公式与联动、验证规则、提交策略和组件事件。分组、标签页和子表等容器可配置条件显隐；隐藏容器内的字段自动视为不可见，因此不校验、不提交。单个标签页的显隐尚未支持。规则在保存前经过诊断，事件使用可视化步骤与条件分支表达，不在 Schema 中保存自由 JavaScript。
+字段高级配置集中管理状态条件、公式与联动、验证规则、提交策略和组件事件。分组、标签页和子表等容器可配置条件显隐；单个标签页也可以按 `slotCode` 配置显隐。隐藏容器或隐藏页签内的字段自动视为不可见，因此不渲染、不校验、不提交。规则在保存前经过诊断，事件使用可视化步骤与条件分支表达，不在 Schema 中保存自由 JavaScript。
 
 ![字段高级配置](https://raw.githubusercontent.com/daxiangme/form-builder/v0.1.1/docs/assets/screenshots/advanced-field-config.png)
 
@@ -265,24 +273,31 @@ session.updateRuntimePolicy({ fieldRuntimePolicy })
 
 ## Element Plus 主题
 
-组件以 `.daxiang-form` 为样式命名空间，默认消费 Element Plus CSS Variables。深色模式直接跟随宿主的 `html.dark`，不维护第二套主题状态。
+组件以 `.dx-form` 为样式命名空间，默认消费 Element Plus CSS Variables。深色模式直接跟随宿主的 `html.dark`，不维护第二套主题状态。
 
 ![Element Plus 深色主题](https://raw.githubusercontent.com/daxiangme/form-builder/v0.1.1/docs/assets/screenshots/dark-theme.png)
 
 ## 宿主能力 Adapter
 
-基础设计与渲染不要求额外安装 Adapter。上传、目录、数据源、远程验证、OCR、扫码、定位、导航和业务动作需要宿主通过 `FormRuntimeAdapters` 注入相应端口；缺少端口时保留配置和静态外观，真实动作会明确失败关闭。
+基础设计与渲染不要求额外安装 Adapter。上传、受控页面、数据源、远程验证、OCR、扫码、定位、导航和业务动作需要宿主通过 `FormRuntimeAdapters` 注入相应端口；缺少端口时保留配置和静态外观，真实动作会明确失败关闭。
 
 上传字段的 Schema 只保存数量、大小、类型、显示方式和可选策略引用。文件值只持久化稳定 `assetId`，不会把 URL、Method、Token 或回调写入表单文档。
 
 OCR、定位、扫码和签名只在 Schema 里声明映射与输出字段，接口与凭据由宿主 Adapter 注入。设计配置、端口签名、提交值形态和 DX BPM `extras` 见[采集组件](docs/guide/capture.md)。
 
+数据对话框、人员/角色/组织/岗位与表单/流程引用不走 Adapter 端口，而是通过与 `adapters` 平级的 `pickerProviders` 注入。参数规范、四个递进示例、树形与两段引用、以及 `adapters.directory` 的兼容迁移见[数据选择器](docs/guide/pickers.md)。分页与选择器按钮文案见[语言](docs/guide/locale.md)。
+
 本地预览工厂从主包导入：
 
 ```ts
-import { createLocalPreviewFormAdapter, type FormRuntimeAdapters } from 'el-form-gen'
+import {
+  createLocalPreviewFormAdapter,
+  createLocalPreviewPickerProviders,
+  type FormRuntimeAdapters,
+} from 'el-form-gen'
 
 const { adapters, dispose } = createLocalPreviewFormAdapter()
+const pickerProviders = createLocalPreviewPickerProviders()
 ```
 
 生产环境由宿主实现 `FormRuntimeAdapters` 的相应端口，并在创建会话时注入。传输生命周期由宿主负责，不要把 Token、URL 或回调写入表单文档。
@@ -295,6 +310,7 @@ const { adapters, dispose } = createLocalPreviewFormAdapter()
 import {
   createEmptyDesignerDocument,
   decodeDesignerDocument,
+  applyLayoutTemplate,
   diagnoseDesignerDocument,
   resolveDesignerCatalogComponents,
   serializeDesignerDocument,

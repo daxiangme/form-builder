@@ -22,6 +22,21 @@
             <DxSvgIcon icon="ri:apps-2-line" />能力示例
           </button>
         </div>
+        <header v-if="layoutTemplates.length">
+          <span>套用模板</span>
+          <small>替换当前视图布局</small>
+        </header>
+        <div v-if="layoutTemplates.length" class="designer-palette__templates">
+          <button
+            v-for="item in layoutTemplates"
+            :key="item.code"
+            type="button"
+            :disabled="item.enabled === false"
+            @click="emit('apply-layout-template', item.code)"
+          >
+            <DxSvgIcon icon="ri:layout-masonry-line" />{{ item.name }}
+          </button>
+        </div>
       </section>
 
       <ElCollapse v-model="expandedGroups" class="designer-palette__groups">
@@ -90,7 +105,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   add: [componentType: string]
   'apply-template': [templateCode: 'TWO_COLUMN' | 'SECTIONED' | 'SHOWCASE']
+  'apply-layout-template': [templateCode: string]
 }>()
+const layoutTemplates = computed(() => props.catalogs?.layoutTemplates ?? [])
 const keyword = ref('')
 const expandedGroups = ref<DesignerComponentGroup[]>([
   'LAYOUT',
@@ -125,7 +142,7 @@ const groups = computed(() => {
 
 /** 使用稳定 MIME 向画布传递组件编码，不把临时节点写入 Schema。 */
 function beginDrag(event: DragEvent, componentType: string): void {
-  event.dataTransfer?.setData('application/x-daxiang-form-component', componentType)
+  event.dataTransfer?.setData('application/x-dx-form-component', componentType)
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
 }
 
@@ -154,17 +171,17 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
   min-height: 0;
   flex: 1 1 0;
   flex-direction: column;
-  padding-block-start: var(--daxiang-form-space-3);
+  padding-block-start: var(--dx-form-space-3);
 }
 
 .designer-palette__search {
-  padding-inline: var(--daxiang-form-space-3);
+  padding-inline: var(--dx-form-space-3);
 }
 
 .designer-palette__scroll {
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-3) var(--daxiang-form-space-2) 0 var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3) var(--dx-form-space-2) 0 var(--dx-form-space-3);
   overflow: auto;
 }
 
@@ -172,7 +189,7 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--daxiang-form-space-2);
+  margin-bottom: var(--dx-form-space-2);
   color: var(--el-text-color-primary);
   font-weight: 600;
 }
@@ -184,7 +201,7 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
 }
 
 .designer-palette__groups {
-  margin-top: var(--daxiang-form-space-3);
+  margin-top: var(--dx-form-space-3);
   border: 0;
 }
 
@@ -199,7 +216,7 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
 }
 
 .designer-palette__groups :deep(.el-collapse-item__content) {
-  padding-bottom: var(--daxiang-form-space-3);
+  padding-bottom: var(--dx-form-space-3);
 }
 
 .designer-palette__group-title {
@@ -207,14 +224,14 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  padding-right: var(--daxiang-form-space-2);
+  padding-right: var(--dx-form-space-2);
 }
 
 .designer-palette__items,
 .designer-palette__templates {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-palette__items button,
@@ -226,7 +243,7 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  padding: var(--daxiang-form-space-1);
+  padding: var(--dx-form-space-1);
   color: var(--el-text-color-regular);
   background: transparent;
   border: 1px solid transparent;
@@ -289,15 +306,15 @@ function componentAriaLabel(item: DesignerComponentRegistration): string {
 
 @media (width <= 1365px) {
   .designer-palette {
-    padding-block-start: var(--daxiang-form-space-2);
+    padding-block-start: var(--dx-form-space-2);
   }
 
   .designer-palette__search {
-    padding-inline: var(--daxiang-form-space-2);
+    padding-inline: var(--dx-form-space-2);
   }
 
   .designer-palette__scroll {
-    padding-inline-start: var(--daxiang-form-space-2);
+    padding-inline-start: var(--dx-form-space-2);
   }
 
   .designer-palette__items,

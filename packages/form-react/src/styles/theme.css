@@ -1,0 +1,361 @@
+@import 'tailwindcss/theme.css' prefix(dxf);
+@import 'tailwindcss/utilities.css' prefix(dxf);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--dx-form-background);
+  --color-surface: var(--dx-form-surface);
+  --color-inset: var(--dx-form-inset);
+  --color-inset-hover: var(--dx-form-inset-hover);
+  --color-popover: var(--dx-form-popover);
+  --color-hover: var(--dx-form-hover);
+  --color-selected: var(--dx-form-selected);
+  --color-foreground: var(--dx-form-foreground);
+  --color-muted-foreground: var(--dx-form-muted-foreground);
+  --color-placeholder: var(--dx-form-placeholder);
+  --color-disabled-foreground: var(--dx-form-disabled-foreground);
+  --color-border: var(--dx-form-border);
+  --color-input: var(--dx-form-input);
+  --color-ring: var(--dx-form-ring);
+  --color-primary: var(--dx-form-primary);
+  --color-primary-foreground: var(--dx-form-primary-foreground);
+  --color-danger: var(--dx-form-danger);
+  --color-danger-foreground: var(--dx-form-danger-foreground);
+  --color-warning: var(--dx-form-warning);
+  --color-success: var(--dx-form-success);
+  --color-info: var(--dx-form-info);
+
+  --radius-control: var(--dx-form-radius-control);
+  --radius-popover: var(--dx-form-radius-popover);
+  --radius-card: var(--dx-form-radius-card);
+
+  --shadow-raised: var(--dx-form-shadow-raised);
+  --shadow-popover: var(--dx-form-shadow-popover);
+
+  --font-sans: var(--dx-form-font-sans);
+  --font-mono: var(--dx-form-font-mono);
+
+  --text-caption: var(--dx-form-text-caption);
+  --text-body: var(--dx-form-text-body);
+  --text-title: var(--dx-form-text-title);
+
+  --spacing-field-gap: var(--dx-form-field-gap);
+  --spacing-group-padding: var(--dx-form-group-padding);
+  --spacing-row-height: var(--dx-form-row-height);
+
+  --ease-enter: var(--dx-form-ease-enter);
+  --ease-exit: var(--dx-form-ease-exit);
+  --ease-standard: var(--dx-form-ease-standard);
+}
+
+@layer base {
+  .dx-form,
+  .dx-form-portal {
+    --dx-form-background: #ffffff;
+    --dx-form-surface: #ffffff;
+    --dx-form-inset: #f5f6f8;
+    --dx-form-inset-hover: #eef0f3;
+    --dx-form-popover: #ffffff;
+    --dx-form-hover: #f4f5f7;
+    --dx-form-selected: #e6ecfc;
+    --dx-form-foreground: #18181b;
+    --dx-form-muted-foreground: #71717a;
+    --dx-form-placeholder: #71717a;
+    --dx-form-disabled-foreground: #a1a1aa;
+    --dx-form-border: #e4e4e7;
+    --dx-form-input: #e4e4e7;
+    --dx-form-ring: #3e63dd;
+    --dx-form-primary: #3e63dd;
+    --dx-form-primary-foreground: #ffffff;
+    --dx-form-danger: #dc2626;
+    --dx-form-danger-foreground: #ffffff;
+    --dx-form-warning: #d97706;
+    --dx-form-success: #16a34a;
+    --dx-form-info: #3e63dd;
+    --dx-form-radius: 10px;
+    --dx-form-radius-control: 10px;
+    --dx-form-radius-popover: 14px;
+    --dx-form-radius-card: 16px;
+    --dx-form-shadow-raised: 0 1px 2px rgb(0 0 0 / 4%), 0 1px 3px rgb(0 0 0 / 6%);
+    --dx-form-shadow-popover: 0 8px 24px rgb(0 0 0 / 12%), 0 2px 6px rgb(0 0 0 / 8%);
+    --dx-form-font-sans:
+      -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+      'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
+    --dx-form-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --dx-form-text-caption: 12px;
+    --dx-form-text-body: 14px;
+    --dx-form-text-title: 16px;
+    --dx-form-field-gap: 12px;
+    --dx-form-group-padding: 16px;
+    --dx-form-row-height: 44px;
+    --dx-form-dialog-sm: 480px;
+    --dx-form-dialog-md: 640px;
+    --dx-form-dialog-lg: 800px;
+    --dx-form-dialog-xl: 1024px;
+    --dx-form-dialog-max-height-ratio: 0.75;
+    --dx-form-dialog-viewport-gap: 64px;
+    --dx-form-sheet-md: clamp(720px, 50vw, 960px);
+    --dx-form-sheet-lg: clamp(960px, 66vw, 1280px);
+    --dx-form-duration-feedback: 120ms;
+    --dx-form-duration-small: 180ms;
+    --dx-form-duration-panel: 240ms;
+    --dx-form-duration-spatial: 300ms;
+    --dx-form-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+    --dx-form-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --dx-form-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --dx-form-scrollbar-thumb: #c4c7ce;
+    --dx-form-scrollbar-thumb-hover: #9ca0a9;
+
+    font-family: var(--dx-form-font-sans);
+    font-size: var(--dx-form-text-body);
+    color: var(--dx-form-foreground);
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
+
+  .dark .dx-form,
+  .dark .dx-form-portal,
+  .dx-form.dark,
+  .dx-form-portal.dark {
+    --dx-form-background: #18181b;
+    --dx-form-surface: #18181b;
+    --dx-form-inset: #212124;
+    --dx-form-inset-hover: #29292d;
+    --dx-form-popover: #18181b;
+    --dx-form-hover: #232326;
+    --dx-form-selected: #232b45;
+    --dx-form-foreground: #fafafa;
+    --dx-form-muted-foreground: #a1a1aa;
+    --dx-form-placeholder: #a1a1aa;
+    --dx-form-disabled-foreground: #52525b;
+    --dx-form-border: #27272a;
+    --dx-form-input: #3f3f46;
+    --dx-form-ring: #7b96f5;
+    --dx-form-primary: #5b7bf0;
+    --dx-form-primary-foreground: #ffffff;
+    --dx-form-danger: #ef4444;
+    --dx-form-danger-foreground: #ffffff;
+    --dx-form-warning: #f59e0b;
+    --dx-form-success: #22c55e;
+    --dx-form-info: #7b96f5;
+    --dx-form-scrollbar-thumb: #3f3f46;
+    --dx-form-scrollbar-thumb-hover: #5a5a63;
+    color-scheme: dark;
+  }
+
+  [data-density='compact'] .dx-form,
+  [data-density='compact'] .dx-form-portal,
+  .dx-form[data-density='compact'],
+  .dx-form-portal[data-density='compact'] {
+    --dx-form-field-gap: 8px;
+    --dx-form-group-padding: 12px;
+    --dx-form-row-height: 36px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dx-form,
+    .dx-form-portal {
+      --dx-form-duration-small: 0ms;
+      --dx-form-duration-panel: 0ms;
+      --dx-form-duration-spatial: 0ms;
+    }
+  }
+
+  .dx-form *,
+  .dx-form *::before,
+  .dx-form *::after,
+  .dx-form-portal *,
+  .dx-form-portal *::before,
+  .dx-form-portal *::after {
+    box-sizing: border-box;
+    border-color: var(--dx-form-border);
+  }
+
+  .dx-form button:not(:disabled),
+  .dx-form [role='button']:not([aria-disabled='true']),
+  .dx-form-portal button:not(:disabled),
+  .dx-form-portal [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  .dx-form button:disabled,
+  .dx-form [role='button'][aria-disabled='true'],
+  .dx-form-portal button:disabled,
+  .dx-form-portal [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+/* 弹层与展开动画（基于 radix data-state 与变量时长，响应减弱动效） */
+@keyframes dxf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dxf-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dxf-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dxf-popover-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes dxf-sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes dxf-sheet-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes dxf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer components {
+  .dxf-animate-fade-in {
+    animation: dxf-fade-in var(--dx-form-duration-small) var(--dx-form-ease-enter);
+  }
+
+  .dxf-animate-fade-out {
+    animation: dxf-fade-out calc(var(--dx-form-duration-small) * 0.7) var(--dx-form-ease-exit);
+  }
+
+  .dxf-animate-popover[data-state='open'] {
+    animation: dxf-popover-in var(--dx-form-duration-small) var(--dx-form-ease-enter);
+  }
+
+  .dxf-animate-popover[data-state='closed'] {
+    animation: dxf-popover-out calc(var(--dx-form-duration-small) * 0.7) var(--dx-form-ease-exit);
+  }
+
+  .dxf-animate-dialog[data-state='open'] {
+    animation: dxf-popover-in var(--dx-form-duration-panel) var(--dx-form-ease-enter);
+  }
+
+  .dxf-animate-dialog[data-state='closed'] {
+    animation: dxf-popover-out calc(var(--dx-form-duration-panel) * 0.7) var(--dx-form-ease-exit);
+  }
+
+  .dxf-animate-sheet-right[data-state='open'] {
+    animation: dxf-sheet-in-right var(--dx-form-duration-panel) var(--dx-form-ease-enter);
+  }
+
+  .dxf-animate-sheet-right[data-state='closed'] {
+    animation: dxf-sheet-out-right calc(var(--dx-form-duration-panel) * 0.7)
+      var(--dx-form-ease-exit);
+  }
+
+  .dxf-animate-spin {
+    animation: dxf-spin 1s linear infinite;
+  }
+
+  .dxf-hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .dxf-hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dxf-dialog-content {
+    width: min(var(--dxf-dialog-width, var(--dx-form-dialog-md)), calc(100vw - 32px));
+    max-height: min(
+      calc(
+        var(--dxf-dialog-width, var(--dx-form-dialog-md)) * var(--dx-form-dialog-max-height-ratio)
+      ),
+      calc(100vh - var(--dx-form-dialog-viewport-gap))
+    );
+  }
+
+  .dxf-sheet-content {
+    width: min(var(--dxf-sheet-width, var(--dx-form-sheet-md)), calc(100vw - 240px));
+  }
+
+  @media (max-width: 767px) {
+    .dxf-dialog-content {
+      max-height: calc(100vh - 32px);
+    }
+
+    .dxf-sheet-content {
+      width: 100vw;
+    }
+  }
+
+  /* R-31：基于父容器宽度的响应式栅格，不假定视口尺寸 */
+  .dxf-form-container {
+    container-type: inline-size;
+    container-name: dxf-form;
+  }
+
+  .dxf-grid-item {
+    grid-column: span var(--dxf-pc-span, 24) / span var(--dxf-pc-span, 24);
+  }
+
+  .dxf-form-container[data-device='mobile'] .dxf-grid-item {
+    grid-column: span var(--dxf-mobile-span, 24) / span var(--dxf-mobile-span, 24);
+  }
+
+  .dxf-block-subtable-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--dx-form-field-gap);
+  }
+
+  @container dxf-form (max-width: 640px) {
+    .dxf-grid-item {
+      grid-column: span var(--dxf-mobile-span, 24) / span var(--dxf-mobile-span, 24);
+    }
+
+    .dxf-block-subtable-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container dxf-form (max-width: 420px) {
+    .dxf-grid-item {
+      grid-column: span 24 / span 24;
+    }
+  }
+}

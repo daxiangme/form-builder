@@ -26,7 +26,7 @@ function allowDrop(event: DragEvent): void {
 
 function handleDrop(event: DragEvent): void {
   over.value = false
-  const componentType = event.dataTransfer?.getData('application/x-daxiang-form-component') ?? ''
+  const componentType = event.dataTransfer?.getData('application/x-dx-form-component') ?? ''
   if (componentType) emit('drop', `component:${componentType}`)
 }
 
@@ -35,9 +35,7 @@ function handleDragEnter(event: DragEvent): void {
 }
 
 function acceptsPaletteComponent(event: DragEvent): boolean {
-  return Array.from(event.dataTransfer?.types ?? []).includes(
-    'application/x-daxiang-form-component',
-  )
+  return Array.from(event.dataTransfer?.types ?? []).includes('application/x-dx-form-component')
 }
 </script>
 

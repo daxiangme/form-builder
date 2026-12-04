@@ -21,6 +21,14 @@ import {
   diagnoseDesignerAdvancedDocument,
   normalizeDesignerAdvancedDocument,
 } from './document-advanced'
+import { diagnoseDesignerCatalogReference } from './catalog-reference'
+import { diagnoseDesignerFormReferenceCycles } from './reference-lookup'
+import {
+  diagnoseDesignerReferenceLookupBinding,
+  diagnoseDesignerStructuredPickerBinding,
+  parseDesignerReferenceLookupBinding,
+  parseDesignerStructuredPickerBinding,
+} from './structured-picker'
 import { isDesignerRadiusValue, normalizeDesignerRadiusValue } from './radius'
 import {
   DESIGNER_DOCUMENT_VERSION,
@@ -91,7 +99,7 @@ export function createEmptyDesignerDocument(
   }
 }
 
-/** 创建首次打开时用于产品验收的扁平栅格示例。 */
+/** 创建带常用字段的扁平栅格示例文档，便于首次打开设计器。 */
 export function createDemoDesignerDocument(documentId: string): DesignerDocument {
   const document = createEmptyDesignerDocument(documentId)
   const samples: Array<[string, string, Partial<Record<string, unknown>>]> = [
@@ -155,9 +163,10 @@ export function moveDesignerNode(
   if (!targetCollection) return false
   const [node] = located.collection.splice(located.index, 1)
   if (!node) return false
-  let targetIndex = Math.max(0, Math.min(target.index, targetCollection.length))
-  if (targetCollection === located.collection && located.index < target.index) targetIndex -= 1
-  targetCollection.splice(Math.max(0, targetIndex), 0, node)
+  let rawTargetIndex = target.index
+  if (targetCollection === located.collection && located.index < target.index) rawTargetIndex -= 1
+  const targetIndex = Math.max(0, Math.min(rawTargetIndex, targetCollection.length))
+  targetCollection.splice(targetIndex, 0, node)
   positionDesignerNodeAtColumn(targetCollection, node.id, target.columnStart)
   return true
 }
@@ -456,6 +465,7 @@ export function synchronizeContainerSlots(node: DesignerContainerNode): void {
     slotCode: current[index]?.slotCode ?? `tab-${index + 1}`,
     label,
     children: current[index]?.children ?? [],
+    behavior: current[index]?.behavior ?? createDefaultDesignerContainerBehavior(),
   }))
 }
 
@@ -504,12 +514,14 @@ export function diagnoseDesignerDocument(
   source: unknown,
   limits: DesignerDocumentLimits = {},
   catalogs?: FormDesignerCatalogs,
+  resourceCode?: string,
 ): DesignerDiagnostic[] {
   try {
     return diagnoseDesignerDocumentInternal(
       isRecord(source) ? normalizeDesignerDocument(source) : source,
       limits,
       catalogs,
+      resourceCode,
     )
   } catch {
     return [diagnostic('ERROR', 'DOCUMENT_DIAGNOSTIC', '导入内容结构异常，无法完成安全诊断', '$')]
@@ -528,6 +540,7 @@ function diagnoseDesignerDocumentInternal(
   source: unknown,
   limits: DesignerDocumentLimits,
   catalogs?: FormDesignerCatalogs,
+  resourceCode?: string,
 ): DesignerDiagnostic[] {
   const result: DesignerDiagnostic[] = []
   if (
@@ -739,6 +752,13 @@ function diagnoseDesignerDocumentInternal(
         `${path}.configuration`,
         result,
       )
+      diagnoseStructuredFieldConfiguration(
+        source as unknown as DesignerDocument,
+        field,
+        `${path}.configuration`,
+        catalogs,
+        result,
+      )
     }
     if (field.configurationVersion !== registration.configurationVersion) {
       result.push(
@@ -788,6 +808,7 @@ function diagnoseDesignerDocumentInternal(
       new WeakSet(),
       limits.maxLayoutDepth ?? 32,
       catalogByType,
+      catalogs,
     )
   if (uiSchema && Array.isArray(uiSchema.overlays)) {
     for (const [index, overlay] of uiSchema.overlays.entries()) {
@@ -803,6 +824,7 @@ function diagnoseDesignerDocumentInternal(
         new WeakSet(),
         limits.maxLayoutDepth ?? 32,
         catalogByType,
+        catalogs,
       )
     }
   }
@@ -815,7 +837,16 @@ function diagnoseDesignerDocumentInternal(
   ) {
     result.push(...diagnoseDesignerDataModel(source as unknown as DesignerDocument, limits))
   }
-  result.push(...diagnoseDesignerAdvancedDocument(source as unknown as DesignerDocument))
+  result.push(...diagnoseDesignerAdvancedDocument(source as unknown as DesignerDocument, catalogs))
+  if (fields && dataSchema) {
+    result.push(
+      ...diagnoseDesignerFormReferenceCycles(
+        source as unknown as DesignerDocument,
+        catalogs,
+        resourceCode,
+      ),
+    )
+  }
   return result
 }
 
@@ -906,6 +937,7 @@ function createDefaultSlots(registration: DesignerComponentRegistration): Design
       slotCode: `tab-${index}`,
       label: `标签页 ${index}`,
       children: [],
+      behavior: createDefaultDesignerContainerBehavior(),
     }))
   }
   return [{ id: createDesignerId('slot'), slotCode: 'content', label: '内容', children: [] }]
@@ -1122,6 +1154,7 @@ function diagnoseNodes(
   seenNodes: WeakSet<object>,
   maxDepth: number,
   catalogByType?: Map<string, DesignerComponentRegistration>,
+  catalogs?: FormDesignerCatalogs,
 ): void {
   if (!Array.isArray(nodes)) {
     result.push(diagnostic('ERROR', 'LAYOUT_COLLECTION', '布局 children 必须是数组', path))
@@ -1236,6 +1269,14 @@ function diagnoseNodes(
           `${nodePath}.configuration`,
           result,
         )
+        if (registration.componentType === 'iframe') {
+          diagnoseIframeConfiguration(
+            node.configuration,
+            `${nodePath}.configuration`,
+            catalogs,
+            result,
+          )
+        }
       }
       if (!Array.isArray(node.slots)) {
         result.push(
@@ -1307,7 +1348,7 @@ function diagnoseNodes(
       else slotCodes.add(slot.slotCode)
       diagnoseUnknownProperties(
         rawSlot,
-        ['id', 'slotCode', 'label', 'children'],
+        ['id', 'slotCode', 'label', 'children', 'behavior'],
         slotPath,
         'SLOT_UNKNOWN_PROPERTY',
         result,
@@ -1372,6 +1413,7 @@ function diagnoseNodes(
         seenNodes,
         maxDepth,
         catalogByType,
+        catalogs,
       )
     }
   }
@@ -1480,6 +1522,60 @@ function targetContainerDropRejection(
   return ''
 }
 
+function diagnoseStructuredFieldConfiguration(
+  document: DesignerDocument,
+  field: DesignerField,
+  path: string,
+  catalogs: FormDesignerCatalogs | undefined,
+  result: DesignerDiagnostic[],
+): void {
+  if (field.componentType === 'data-dialog' || field.componentType === 'custom-data') {
+    result.push(
+      ...diagnoseDesignerStructuredPickerBinding(
+        parseDesignerStructuredPickerBinding(field.configuration.picker),
+        document,
+        `${path}.picker`,
+        catalogs,
+      ),
+    )
+  }
+  if (field.componentType === 'form-reference' || field.componentType === 'process-reference') {
+    result.push(
+      ...diagnoseDesignerReferenceLookupBinding(
+        parseDesignerReferenceLookupBinding(field.configuration.lookup),
+        document,
+        `${path}.lookup`,
+        catalogs,
+        field.componentType === 'process-reference' ? 'PROCESS' : 'FORM',
+      ),
+    )
+  }
+}
+
+function diagnoseIframeConfiguration(
+  configuration: Record<string, unknown>,
+  path: string,
+  catalogs: FormDesignerCatalogs | undefined,
+  result: DesignerDiagnostic[],
+): void {
+  const resourceCode = configuration.resourceCode
+  if (typeof resourceCode === 'string' && resourceCode) {
+    result.push(
+      ...diagnoseDesignerCatalogReference(catalogs, 'IFRAME', resourceCode, `${path}.resourceCode`),
+    )
+  }
+  if (typeof configuration.url === 'string' && configuration.url) {
+    result.push(
+      diagnostic(
+        'WARNING',
+        'IFRAME_LEGACY_URL',
+        '自由 URL 已不再是推荐协议，运行不会加载该地址，请改选受控资源',
+        `${path}.url`,
+      ),
+    )
+  }
+}
+
 /** 按当前注册版本的白名单、控件类型和约束诊断组件配置。 */
 function diagnoseComponentConfiguration(
   registration: DesignerComponentRegistration,
@@ -1491,6 +1587,7 @@ function diagnoseComponentConfiguration(
   const allowedKeys = new Set([
     ...Object.keys(registration.defaultConfiguration),
     ...definitions.keys(),
+    ...(registration.nodeKind === 'FIELD' ? ['columnWidth'] : []),
   ])
   diagnoseUnknownProperties(
     configuration,
@@ -1501,6 +1598,23 @@ function diagnoseComponentConfiguration(
   )
   for (const [key, value] of Object.entries(configuration)) {
     if (!allowedKeys.has(key)) continue
+    if (key === 'columnWidth' && registration.nodeKind === 'FIELD') {
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== 'number' || !Number.isFinite(value) || value < 80 || value > 800)
+      ) {
+        result.push(
+          diagnostic(
+            'ERROR',
+            'COMPONENT_CONFIGURATION_INVALID_VALUE',
+            '表格列宽必须为 80 到 800 之间的数字',
+            `${path}.${key}`,
+          ),
+        )
+      }
+      continue
+    }
     const definition = definitions.get(key)
     if (definition) {
       diagnosePropertyValue(
@@ -1699,6 +1813,12 @@ function diagnosePropertyValue(
       if (typeof sourceKey !== 'string' || typeof targetFieldId !== 'string') {
         pushConfigurationTypeDiagnostic(registration, definition.label, `${path}[${index}]`, result)
       }
+    }
+    return
+  }
+  if (editor.type === 'STRUCTURED_PICKER' || editor.type === 'REFERENCE_LOOKUP') {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      pushConfigurationTypeDiagnostic(registration, definition.label, path, result)
     }
   }
 }

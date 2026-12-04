@@ -35,7 +35,7 @@ defineEmits<{ add: [] }>()
 .designer-behavior-rule-workbench > header {
   display: flex;
   align-items: center;
-  padding-bottom: var(--daxiang-form-space-3);
+  padding-bottom: var(--dx-form-space-3);
   justify-content: space-between;
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
@@ -58,14 +58,14 @@ defineEmits<{ add: [] }>()
 
 .designer-behavior-rule-workbench__body > aside {
   min-width: 0;
-  padding: var(--daxiang-form-space-3) var(--daxiang-form-space-3) var(--daxiang-form-space-3) 0;
+  padding: var(--dx-form-space-3) var(--dx-form-space-3) var(--dx-form-space-3) 0;
   overflow: auto;
   border-right: 1px solid var(--el-border-color-lighter);
 }
 
 .designer-behavior-rule-workbench__body > main {
   min-width: 0;
-  padding: var(--daxiang-form-space-3) 0 var(--daxiang-form-space-3) var(--daxiang-form-space-4);
+  padding: var(--dx-form-space-3) 0 var(--dx-form-space-3) var(--dx-form-space-4);
   overflow: auto;
 }
 

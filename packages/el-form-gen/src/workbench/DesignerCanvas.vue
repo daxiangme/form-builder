@@ -387,7 +387,7 @@ function handleNodeDragEnd(): void {
 }
 
 function handleStageDragEnter(event: DragEvent): void {
-  if (!Array.from(event.dataTransfer?.types ?? []).includes('application/x-daxiang-form-component'))
+  if (!Array.from(event.dataTransfer?.types ?? []).includes('application/x-dx-form-component'))
     return
   dragSession.value = {
     active: true,
@@ -614,31 +614,31 @@ defineExpose({ fitToWidth, captureViewport, restoreViewport })
   min-width: 0;
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   overflow: auto;
   background-color: var(--el-fill-color-extra-light);
 }
 
 .designer-canvas.is-adaptive-viewport .designer-canvas__stage {
-  padding: var(--daxiang-form-space-1);
+  padding: var(--dx-form-space-1);
 }
 
 .designer-canvas__drag-rejection {
   position: sticky;
   z-index: 20;
-  bottom: var(--daxiang-form-space-2);
+  bottom: var(--dx-form-space-2);
   left: 50%;
   display: flex;
   width: max-content;
   max-width: min(520px, calc(100% - 32px));
   align-items: center;
-  padding: var(--daxiang-form-space-2) var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-2) var(--dx-form-space-3);
   margin: 0 auto;
   color: var(--el-color-danger);
   background: var(--el-color-danger-light-9);
   border: 1px solid var(--el-color-danger-light-5);
   border-radius: var(--el-border-radius-base);
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
   transform: translateY(-100%);
 }
 
@@ -678,7 +678,7 @@ defineExpose({ fitToWidth, captureViewport, restoreViewport })
   bottom: 6px;
   left: 50%;
   max-width: calc(100% - 16px);
-  padding: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-1) var(--dx-form-space-2);
   overflow: hidden;
   color: var(--el-color-white);
   background: var(--el-color-primary);
@@ -707,7 +707,7 @@ defineExpose({ fitToWidth, captureViewport, restoreViewport })
   top: 0;
   left: 0;
   box-sizing: border-box;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: transparent;
   border: 0;
   transform-origin: top left;

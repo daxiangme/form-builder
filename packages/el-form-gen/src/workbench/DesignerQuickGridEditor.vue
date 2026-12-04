@@ -50,7 +50,7 @@ function save(): void {
 
 <style scoped>
 .designer-quick-grid-editor {
-  padding-top: var(--daxiang-form-space-3);
+  padding-top: var(--dx-form-space-3);
 }
 
 .designer-quick-grid-editor :deep(.el-segmented) {

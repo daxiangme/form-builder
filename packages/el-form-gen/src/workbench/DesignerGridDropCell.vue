@@ -43,7 +43,7 @@ function allowDrop(event: DragEvent): void {
 
 function handleDrop(event: DragEvent): void {
   over.value = false
-  const componentType = event.dataTransfer?.getData('application/x-daxiang-form-component') ?? ''
+  const componentType = event.dataTransfer?.getData('application/x-dx-form-component') ?? ''
   if (!componentType) return
   emit('drop', `component:${componentType}`, {
     ...props.target,
@@ -56,7 +56,7 @@ function handleDrop(event: DragEvent): void {
 function acceptsPaletteComponent(event: DragEvent): boolean {
   return (
     props.active &&
-    Array.from(event.dataTransfer?.types ?? []).includes('application/x-daxiang-form-component')
+    Array.from(event.dataTransfer?.types ?? []).includes('application/x-dx-form-component')
   )
 }
 </script>
@@ -89,6 +89,6 @@ function acceptsPaletteComponent(event: DragEvent): boolean {
 .designer-grid-drop-cell span {
   display: inline-flex;
   align-items: center;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 </style>

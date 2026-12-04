@@ -8,7 +8,7 @@ outline: deep
 
 OCR、定位、扫码和签名用来从设备或外部服务取数，再写入表单。设计器只保存「用不用、怎么映射」；识别接口、地图 Key、扫码外壳和上传鉴权全部由宿主通过 Adapter 注入。
 
-本文面向接入 `el-form-gen` 的 Vue 宿主，可直接作为后续 VitePress 文档站点的一页。权限投影与关系保存见[关系表单宿主接入](../relations.md)。
+本文面向接入 `el-form-gen` 的 Vue 宿主。数据选择器见[数据选择器](pickers.md)，语言包见[语言](locale.md)，权限投影与关系保存见[关系表单宿主接入](../relations.md)。
 
 ## 职责划分
 
@@ -139,7 +139,7 @@ interface FormLocationValue {
 | `mapProvider`                    | 声明高德 / 腾讯 / 百度，不保存 Key                         |
 | `allowManualPick`                | 后缀显示「地图选点」并打开选点弹窗；关闭后改为获取当前位置 |
 | `pickerDialogWidth`              | 选点弹窗相对视口宽度，默认 60%，可在右侧输入 30–100        |
-| 弹窗外壳圆角                     | 默认 16px，跟随表单控件圆角 / playground 全局圆角          |
+| 弹窗外壳圆角                     | 默认 16px，跟随表单控件圆角                                |
 | `showCoordinates`                | 没有地址时是否在输入框回退显示经纬度                       |
 | `defaultCenter`                  | 选点默认中心，格式 `经度,纬度`                             |
 | `enableHighAccuracy` / `timeout` | 传给 `locate`                                              |
@@ -277,13 +277,6 @@ const adapters = createDxBpmFormAdapter({
 })
 ```
 
-## Playground
+## 本地预览
 
-仓库 `playground/element-plus-vue3` 可对照：
-
-- 内联签名、文件签名，以及「意见+签名」审批意见；点击后弹窗手写，确认才回显
-- 地图选点，并把地址、省市区回填到其它字段
-- 票据识别回填姓名和金额
-- 「扫码未就绪」场景禁用扫码按钮
-
-本地预览 OCR 会返回演示数据（姓名张三、金额 128.50）；选点在浏览器里用输入框模拟坐标。卸载 Playground 时调用 `dispose()`，释放本地 Object URL。
+没有真实识别服务时，使用 `createLocalPreviewFormAdapter()`。OCR 会返回示例识别结果；选点在没有地图 SDK 时用输入框给出坐标。页面卸载时调用返回的 `dispose()`，释放本地 Object URL。

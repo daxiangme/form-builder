@@ -1,7 +1,7 @@
 <template>
-  <section class="daxiang-form-block-subtable" :class="{ 'is-mobile': device === 'mobile' }">
-    <header v-if="title || canCreate" class="daxiang-form-block-subtable__header">
-      <div class="daxiang-form-block-subtable__heading">
+  <section class="dx-form-block-subtable" :class="{ 'is-mobile': device === 'mobile' }">
+    <header v-if="title || canCreate" class="dx-form-block-subtable__header">
+      <div class="dx-form-block-subtable__heading">
         <strong v-if="title">{{ title }}</strong>
         <span>{{ modelValue.length }} 条</span>
       </div>
@@ -12,31 +12,31 @@
 
     <ElEmpty
       v-if="columns.length === 0"
-      class="daxiang-form-block-subtable__empty"
+      class="dx-form-block-subtable__empty"
       description="请先配置区块字段"
       :image-size="48"
     />
     <ElEmpty
       v-else-if="modelValue.length === 0"
-      class="daxiang-form-block-subtable__empty"
+      class="dx-form-block-subtable__empty"
       description="暂无明细"
       :image-size="48"
     />
 
-    <div v-else-if="mode === 'DETAIL'" class="daxiang-form-block-subtable__blocks is-detail">
+    <div v-else-if="mode === 'DETAIL'" class="dx-form-block-subtable__blocks is-detail">
       <article
         v-for="(row, index) in modelValue"
         :key="row.rowId"
-        class="daxiang-form-block-subtable__block"
+        class="dx-form-block-subtable__block"
       >
-        <header class="daxiang-form-block-subtable__block-header">
+        <header class="dx-form-block-subtable__block-header">
           <strong>第 {{ index + 1 }} 条</strong>
         </header>
-        <div class="daxiang-form-block-subtable__field-grid">
+        <div class="dx-form-block-subtable__field-grid">
           <div
             v-for="column in columns"
             :key="column.columnId"
-            class="daxiang-form-block-subtable__detail-field"
+            class="dx-form-block-subtable__detail-field"
           >
             <span>{{ column.label }}</span>
             <div>
@@ -55,15 +55,15 @@
       </article>
     </div>
 
-    <div v-else-if="dialogEditing" class="daxiang-form-block-subtable__summaries">
+    <div v-else-if="dialogEditing" class="dx-form-block-subtable__summaries">
       <article
         v-for="(row, index) in modelValue"
         :key="row.rowId"
-        class="daxiang-form-block-subtable__summary"
+        class="dx-form-block-subtable__summary"
       >
-        <header class="daxiang-form-block-subtable__block-header">
+        <header class="dx-form-block-subtable__block-header">
           <strong>第 {{ index + 1 }} 条</strong>
-          <span class="daxiang-form-block-subtable__actions">
+          <span class="dx-form-block-subtable__actions">
             <ElButton link type="primary" @click="openEditor(row)">编辑</ElButton>
             <ElButton v-if="allowCopy" link @click="copyRow(row.rowId)">复制</ElButton>
             <ElButton v-if="allowDelete" link type="danger" @click="deleteRow(row.rowId)"
@@ -71,7 +71,7 @@
             >
           </span>
         </header>
-        <div class="daxiang-form-block-subtable__summary-grid">
+        <div class="dx-form-block-subtable__summary-grid">
           <div v-for="column in summaryColumns" :key="column.columnId">
             <span>{{ column.label }}</span>
             <div>
@@ -90,17 +90,17 @@
       </article>
     </div>
 
-    <div v-else class="daxiang-form-block-subtable__blocks">
+    <div v-else class="dx-form-block-subtable__blocks">
       <article
         v-for="(row, index) in modelValue"
         :key="row.rowId"
-        class="daxiang-form-block-subtable__block"
+        class="dx-form-block-subtable__block"
       >
-        <header class="daxiang-form-block-subtable__block-header">
+        <header class="dx-form-block-subtable__block-header">
           <strong>第 {{ index + 1 }} 条</strong>
           <span
             v-if="editable && (allowCopy || allowDelete)"
-            class="daxiang-form-block-subtable__actions"
+            class="dx-form-block-subtable__actions"
           >
             <ElButton v-if="allowCopy" link @click="copyRow(row.rowId)">复制</ElButton>
             <ElButton v-if="allowDelete" link type="danger" @click="deleteRow(row.rowId)"
@@ -108,11 +108,11 @@
             >
           </span>
         </header>
-        <div class="daxiang-form-block-subtable__field-grid">
+        <div class="dx-form-block-subtable__field-grid">
           <div
             v-for="column in columns"
             :key="column.columnId"
-            class="daxiang-form-block-subtable__field"
+            class="dx-form-block-subtable__field"
           >
             <span>{{ column.label }}</span>
             <div>
@@ -140,12 +140,8 @@
       @confirm="confirmEditor"
       @cancel="cancelEditor"
     >
-      <div v-if="editorDraft" class="daxiang-form-block-subtable__editor-grid">
-        <div
-          v-for="column in columns"
-          :key="column.columnId"
-          class="daxiang-form-block-subtable__field"
-        >
+      <div v-if="editorDraft" class="dx-form-block-subtable__editor-grid">
+        <div v-for="column in columns" :key="column.columnId" class="dx-form-block-subtable__field">
           <span>{{ column.label }}</span>
           <div>
             <slot
@@ -397,107 +393,107 @@ function normalizeInteger(
 </script>
 
 <style scoped>
-.daxiang-form-block-subtable {
+.dx-form-block-subtable {
   width: 100%;
   min-width: 0;
 }
 
-.daxiang-form-block-subtable__header,
-.daxiang-form-block-subtable__block-header {
+.dx-form-block-subtable__header,
+.dx-form-block-subtable__block-header {
   display: flex;
   min-height: 36px;
   align-items: center;
   justify-content: space-between;
 }
 
-.daxiang-form-block-subtable__heading {
+.dx-form-block-subtable__heading {
   display: inline-flex;
   min-width: 0;
   align-items: baseline;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
-.daxiang-form-block-subtable__heading span,
-.daxiang-form-block-subtable__block-header {
+.dx-form-block-subtable__heading span,
+.dx-form-block-subtable__block-header {
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 
-.daxiang-form-block-subtable__blocks,
-.daxiang-form-block-subtable__summaries {
+.dx-form-block-subtable__blocks,
+.dx-form-block-subtable__summaries {
   border-top: 1px solid var(--el-border-color-lighter);
 }
 
-.daxiang-form-block-subtable__block,
-.daxiang-form-block-subtable__summary {
-  padding: var(--daxiang-form-space-3) 0;
+.dx-form-block-subtable__block,
+.dx-form-block-subtable__summary {
+  padding: var(--dx-form-space-3) 0;
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
-.daxiang-form-block-subtable__field-grid,
-.daxiang-form-block-subtable__editor-grid {
+.dx-form-block-subtable__field-grid,
+.dx-form-block-subtable__editor-grid {
   display: grid;
   min-width: 0;
-  padding-top: var(--daxiang-form-space-2);
+  padding-top: var(--dx-form-space-2);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--daxiang-form-space-3) var(--daxiang-form-space-4);
+  gap: var(--dx-form-space-3) var(--dx-form-space-4);
 }
 
-.daxiang-form-block-subtable__field,
-.daxiang-form-block-subtable__detail-field {
+.dx-form-block-subtable__field,
+.dx-form-block-subtable__detail-field {
   display: flex;
   min-width: 0;
   flex-direction: column;
 }
 
-.daxiang-form-block-subtable__field > span,
-.daxiang-form-block-subtable__detail-field > span,
-.daxiang-form-block-subtable__summary-grid span {
-  margin-bottom: var(--daxiang-form-space-1);
+.dx-form-block-subtable__field > span,
+.dx-form-block-subtable__detail-field > span,
+.dx-form-block-subtable__summary-grid span {
+  margin-bottom: var(--dx-form-space-1);
   color: var(--el-text-color-regular);
   font-size: 13px;
   font-weight: 500;
 }
 
-.daxiang-form-block-subtable__field > div,
-.daxiang-form-block-subtable__detail-field > div,
-.daxiang-form-block-subtable__summary-grid div {
+.dx-form-block-subtable__field > div,
+.dx-form-block-subtable__detail-field > div,
+.dx-form-block-subtable__summary-grid div {
   min-width: 0;
 }
 
-.daxiang-form-block-subtable__actions {
+.dx-form-block-subtable__actions {
   display: inline-flex;
   white-space: nowrap;
 }
 
-.daxiang-form-block-subtable__summary-grid {
+.dx-form-block-subtable__summary-grid {
   display: grid;
-  padding-top: var(--daxiang-form-space-2);
+  padding-top: var(--dx-form-space-2);
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: var(--daxiang-form-space-4);
+  column-gap: var(--dx-form-space-4);
 }
 
-.daxiang-form-block-subtable__summary-grid > div {
+.dx-form-block-subtable__summary-grid > div {
   display: flex;
   min-width: 0;
   flex-direction: column;
 }
 
-.daxiang-form-block-subtable__summary-grid > div > div,
-.daxiang-form-block-subtable__detail-field > div {
+.dx-form-block-subtable__summary-grid > div > div,
+.dx-form-block-subtable__detail-field > div {
   color: var(--el-text-color-secondary);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
-.daxiang-form-block-subtable.is-mobile .daxiang-form-block-subtable__field-grid,
-.daxiang-form-block-subtable.is-mobile .daxiang-form-block-subtable__summary-grid,
-.daxiang-form-block-subtable.is-mobile .daxiang-form-block-subtable__editor-grid {
+.dx-form-block-subtable.is-mobile .dx-form-block-subtable__field-grid,
+.dx-form-block-subtable.is-mobile .dx-form-block-subtable__summary-grid,
+.dx-form-block-subtable.is-mobile .dx-form-block-subtable__editor-grid {
   grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--daxiang-form-space-3);
+  row-gap: var(--dx-form-space-3);
 }
 
-.daxiang-form-block-subtable__empty {
+.dx-form-block-subtable__empty {
   min-height: 120px;
 }
 </style>

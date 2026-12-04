@@ -1,62 +1,110 @@
-.daxiang-form,
-.daxiang-form-modal,
-.daxiang-form-drawer {
-  --daxiang-form-bg: var(--el-bg-color);
-  --daxiang-form-surface: var(--el-bg-color-overlay);
-  --daxiang-form-fill: var(--el-fill-color-light);
-  --daxiang-form-fill-soft: var(--el-fill-color-extra-light);
-  --daxiang-form-border: var(--el-border-color);
-  --daxiang-form-border-light: var(--el-border-color-lighter);
-  --daxiang-form-text: var(--el-text-color-primary);
-  --daxiang-form-muted: var(--el-text-color-secondary);
-  --daxiang-form-primary: var(--el-color-primary);
-  --daxiang-form-danger: var(--el-color-danger);
-  --daxiang-form-space-1: 4px;
-  --daxiang-form-space-2: 8px;
-  --daxiang-form-space-3: 16px;
-  --daxiang-form-space-4: 24px;
-  --daxiang-form-space-5: 32px;
-  --daxiang-form-section-gap: 24px;
-  --daxiang-form-container-radius: var(--el-border-radius-base);
+.dx-form,
+.dx-form-modal,
+.dx-form-drawer {
+  --dx-form-bg: var(--el-bg-color);
+  --dx-form-surface: var(--el-bg-color-overlay);
+  --dx-form-fill: var(--el-fill-color-light);
+  --dx-form-fill-soft: var(--el-fill-color-extra-light);
+  --dx-form-border: var(--el-border-color);
+  --dx-form-border-light: var(--el-border-color-lighter);
+  --dx-form-text: var(--el-text-color-primary);
+  --dx-form-muted: var(--el-text-color-secondary);
+  --dx-form-primary: var(--el-color-primary);
+  --dx-form-danger: var(--el-color-danger);
+  --dx-form-space-1: 4px;
+  --dx-form-space-2: 8px;
+  --dx-form-space-3: 16px;
+  --dx-form-space-4: 24px;
+  --dx-form-space-5: 32px;
+  --dx-form-section-gap: 24px;
+  --dx-form-container-radius: var(--el-border-radius-base);
+  --dx-form-picker-dialog-width: min(960px, calc(100vw - var(--dx-form-space-4) * 2));
+  --dx-form-picker-dialog-width-compact: min(560px, calc(100vw - var(--dx-form-space-4) * 2));
 
-  color: var(--daxiang-form-text);
+  color: var(--dx-form-text);
   color-scheme: light;
 }
 
-.daxiang-form-control-radius-custom .el-form-item,
-.daxiang-form-control-radius-custom .el-button,
-.daxiang-form-control-radius-custom .el-input,
-.daxiang-form-control-radius-custom .el-select,
-.daxiang-form-control-radius-custom .el-textarea {
-  --el-border-radius-base: var(--daxiang-form-control-radius);
-  --el-border-radius-small: var(--daxiang-form-control-radius);
+.dx-form-picker-field {
+  display: grid;
+  gap: var(--dx-form-space-2);
+  width: 100%;
+  min-width: 0;
 }
 
-.daxiang-form-dialog-radius-custom.el-dialog,
-.daxiang-form-dialog-radius-custom {
-  --el-border-radius-base: var(--daxiang-form-dialog-radius);
-  --el-dialog-border-radius: var(--daxiang-form-dialog-radius);
-
-  border-radius: var(--daxiang-form-dialog-radius);
+.dx-form-picker-field .el-input {
+  width: 100%;
+  min-width: 0;
 }
 
-.el-dropdown-menu__item > .daxiang-form-icon:not(:only-child) {
+.dx-form-picker-field .el-input-group__append {
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.dx-form-picker-field .el-input-group__append .el-button {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.dx-form-picker-field__hint {
+  color: var(--el-color-danger);
+  font-size: 12px;
+}
+
+.dx-form-modal.dx-form-picker-dialog .dx-form-modal__body {
+  width: 100%;
+  min-width: 0;
+}
+
+.dx-form-modal.dx-form-picker-dialog .dx-form-picker {
+  width: 100%;
+  min-width: 0;
+}
+
+.dx-form-modal.dx-form-picker-dialog .el-dialog__footer {
+  overflow: visible;
+}
+
+.dx-form-control-radius-custom .el-form-item,
+.dx-form-control-radius-custom .el-button,
+.dx-form-control-radius-custom .el-input,
+.dx-form-control-radius-custom .el-select,
+.dx-form-control-radius-custom .el-textarea {
+  --el-border-radius-base: var(--dx-form-control-radius);
+  --el-border-radius-small: var(--dx-form-control-radius);
+}
+
+.dx-form-dialog-radius-custom.el-dialog,
+.dx-form-dialog-radius-custom {
+  --el-border-radius-base: var(--dx-form-dialog-radius);
+  --el-dialog-border-radius: var(--dx-form-dialog-radius);
+
+  border-radius: var(--dx-form-dialog-radius);
+}
+
+.el-dropdown-menu__item > .dx-form-icon:not(:only-child) {
   margin-inline-end: 6px;
 }
 
-html.dark .daxiang-form,
-html.dark .daxiang-form-modal,
-html.dark .daxiang-form-drawer {
+html.dark .dx-form,
+html.dark .dx-form-modal,
+html.dark .dx-form-drawer {
   color-scheme: dark;
 }
 
-.daxiang-form *,
-.daxiang-form-modal *,
-.daxiang-form-drawer * {
+.dx-form *,
+.dx-form-modal *,
+.dx-form-drawer * {
   box-sizing: border-box;
 }
 
-.daxiang-form .daxiang-form-grid-gap {
+.dx-form .dx-form-grid-gap {
   min-height: 0;
   height: 0;
   padding-top: 0;

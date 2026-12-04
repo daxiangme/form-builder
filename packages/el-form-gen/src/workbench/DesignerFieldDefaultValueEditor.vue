@@ -175,7 +175,7 @@ function normalizeFieldOptions(value: unknown): DesignerOption[] {
 
 .designer-default-value-editor small {
   display: block;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }

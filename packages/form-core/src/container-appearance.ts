@@ -45,14 +45,14 @@ export function designerContainerAppearanceClasses(
   resolved: DesignerResolvedContainerAppearance | undefined,
 ): string[] {
   if (!resolved) return []
-  return ['daxiang-form-container-surface', `is-surface-${resolved.style.toLowerCase()}`]
+  return ['dx-form-container-surface', `is-surface-${resolved.style.toLowerCase()}`]
 }
 
 /** 返回容器圆角对应的内联 CSS 变量，供设计画布和运行表面共用。 */
 export function designerContainerRadiusStyle(
   radius: DesignerRadiusValue,
-): Record<'--daxiang-form-container-radius', string> {
-  return { '--daxiang-form-container-radius': designerRadiusCssValue(radius) }
+): Record<'--dx-form-container-radius', string> {
+  return { '--dx-form-container-radius': designerRadiusCssValue(radius) }
 }
 
 /** 统计当前文档中支持表面外观的显式容器数量。 */

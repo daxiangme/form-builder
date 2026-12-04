@@ -81,11 +81,11 @@ body,
   overflow: auto;
 }
 
-.playground-workspace.is-runtime:has(> .daxiang-form-session) {
+.playground-workspace.is-runtime:has(> .dx-form-session) {
   overflow: hidden;
 }
 
-.playground-workspace.is-runtime > .daxiang-form-session {
+.playground-workspace.is-runtime > .dx-form-session {
   flex: 1 1 auto;
   min-height: 0;
 }

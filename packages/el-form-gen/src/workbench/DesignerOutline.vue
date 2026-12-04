@@ -40,7 +40,7 @@ function selectNode(data: DesignerOutlineItem): void {
 .designer-outline {
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   overflow: auto;
 }
 
@@ -50,7 +50,7 @@ function selectNode(data: DesignerOutlineItem): void {
   min-width: 0;
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-outline__node span {

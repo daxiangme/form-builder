@@ -1,7 +1,7 @@
 <template>
   <DModal
     v-model="visibleModel"
-    :title="`${containerTitle} · 显示条件`"
+    :title="`${editorTitle} · 显示条件`"
     width="min(960px, calc(100vw - 32px))"
     confirm-text="保存配置"
     :confirm-disabled="hasErrors"
@@ -10,7 +10,7 @@
   >
     <RuleWorkbench
       title="显示条件"
-      description="条件成立时改变整个容器的显示状态；隐藏后内部字段不校验、不提交"
+      :description="editorDescription"
       :empty="draft.stateRules.length === 0"
       @add="addRule"
     >
@@ -73,6 +73,7 @@ import type {
   DesignerContainerBehavior,
   DesignerContainerNode,
   DesignerDocument,
+  DesignerLayoutSlot,
 } from '@daxiangme/form-core'
 import DesignerExpressionEditor from './DesignerExpressionEditor.vue'
 import RuleListItem from './DesignerBehaviorRuleListItem.vue'
@@ -84,6 +85,8 @@ const props = defineProps<{
   node: DesignerContainerNode
   document: DesignerDocument
   entityCode: string
+  /** 正在配置条件的标签页；省略时编辑整个容器。 */
+  targetSlot?: DesignerLayoutSlot
 }>()
 const emit = defineEmits<{ save: [behavior: DesignerContainerBehavior] }>()
 const visibleModel = defineModel<boolean>({ default: false })
@@ -93,6 +96,14 @@ const containerTitle = computed(() => {
   const title = props.node.configuration.title
   return typeof title === 'string' && title.trim() ? title : '容器'
 })
+const editorTitle = computed(() =>
+  props.targetSlot ? `${props.targetSlot.label} 页签` : containerTitle.value,
+)
+const editorDescription = computed(() =>
+  props.targetSlot
+    ? '条件成立时改变该页签的显示状态；隐藏后其中字段不校验、不提交'
+    : '条件成立时改变整个容器的显示状态；隐藏后内部字段不校验、不提交',
+)
 const allowCurrentRow = computed(
   () => props.entityCode !== props.document.dataSchema.rootEntity.code,
 )
@@ -114,7 +125,11 @@ watch(
     if (!visible) return
     Object.assign(
       draft,
-      cloneValue(props.node.behavior ?? createDefaultDesignerContainerBehavior()),
+      cloneValue(
+        props.targetSlot?.behavior ??
+          props.node.behavior ??
+          createDefaultDesignerContainerBehavior(),
+      ),
     )
     selectedRuleId.value = draft.stateRules[0]?.id ?? ''
   },

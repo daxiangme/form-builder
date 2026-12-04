@@ -80,8 +80,10 @@
       <ElFormDesigner
         v-model="document"
         :catalogs="designerCatalogs"
-        :adapters="localAdapter.adapters"
+        :adapters="playgroundAdapters"
+        :picker-providers="pickerProviders"
         :adapter-context="adapterContext"
+        :locale="elementPlusLocale"
         @save-request="showMessage('设计文档已交给宿主保存')"
         @export-request="showMessage('设计文档已交给宿主导出')"
       >
@@ -97,6 +99,7 @@
     <section v-else-if="workspace === 'RELATION_DESIGN'" class="playground-workspace is-designer">
       <ElFormDesigner
         v-model="relationDocument"
+        :locale="elementPlusLocale"
         @save-request="showMessage('关系设计文档已交给宿主保存')"
       >
         <template #header-leading="{ documentName, dirty }">
@@ -120,8 +123,11 @@
         :overlay-only="Boolean(activeModule)"
         :field-runtime-policy="fieldRuntimePolicy"
         :field-runtime-policy-fallback="fieldRuntimePolicyFallback"
-        :adapters="runtimeAdapters"
+        :adapters="playgroundAdapters"
+        :picker-providers="pickerProviders"
         :adapter-context="adapterContext"
+        :locale="elementPlusLocale"
+        :print="handlePrint"
         show-toolbar
         @submit="handleSubmit"
         @overlay-closed="activeModule = ''"
@@ -133,6 +139,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import RelationPlayground from './RelationPlayground.vue'
 import { createRelationPlaygroundDocument } from './relation-playground-fixture'
 import {
@@ -140,7 +147,9 @@ import {
   ElFormRenderer,
   createDemoDesignerDocument,
   createDesignerOverlayModule,
+  createEmptyDesignerDocument,
   createLocalPreviewFormAdapter,
+  createLocalPreviewPickerProviders,
   createNodeFromComponent,
   designerRadiusEditorOptions,
   designerRadiusValueLabel,
@@ -157,6 +166,8 @@ import {
   type FormFieldAccessFallback,
   type FormFieldRuntimePolicyMap,
 } from 'el-form-gen'
+
+const elementPlusLocale = zhCn
 
 type RuntimeMode = Exclude<DesignerRuntimeMode, 'DESIGN'>
 type PolicyScenario =
@@ -199,9 +210,10 @@ const runtimeValue = ref<DesignerRuntimeValueStore>({ fields: {}, collections: {
 const document = ref<DesignerDocument>(createPlaygroundDocument())
 const relationDocument = ref<DesignerDocument>(createRelationPlaygroundDocument())
 const localAdapter = createLocalPreviewFormAdapter()
+const pickerProviders = createLocalPreviewPickerProviders()
 const adapterContext = computed(() => ({
   applicationCode: 'playground',
-  resourceCode: 'sample-form',
+  resourceCode: 'sample_form',
 }))
 const radiusOptions = computed(() =>
   includeDesignerCurrentOption(
@@ -217,8 +229,8 @@ const fieldRuntimePolicy = computed<FormFieldRuntimePolicyMap | undefined>(() =>
 const fieldRuntimePolicyFallback = computed<FormFieldAccessFallback | undefined>(() =>
   policyScenario.value === 'PARTIAL_EDITABLE' ? 'EDITABLE' : undefined,
 )
-const designerCatalogs = computed<FormDesignerCatalogs | undefined>(() =>
-  buildDesignerCatalogs(catalogScenario.value),
+const designerCatalogs = computed<FormDesignerCatalogs>(() =>
+  buildDesignerCatalogs(catalogScenario.value, document.value),
 )
 const runtimeAdapters = computed(() => {
   if (captureScenario.value !== 'SCAN_UNREADY' || !localAdapter.adapters.scan) {
@@ -239,6 +251,17 @@ const runtimeAdapters = computed(() => {
     },
   }
 })
+const playgroundAdapters = computed(() => ({
+  ...runtimeAdapters.value,
+  hostAction: {
+    async execute(actionCode: string) {
+      ElMessage.success(`已执行宿主动作 ${actionCode}`)
+    },
+    async navigateResource(resourceCode: string) {
+      ElMessage.success(`已导航到 ${resourceCode}`)
+    },
+  },
+}))
 
 watch(dark, (enabled) => globalThis.document.documentElement.classList.toggle('dark', enabled), {
   immediate: true,
@@ -264,8 +287,18 @@ function handleSubmit(projection: DesignerSubmissionProjection): void {
   showMessage(`宿主已收到提交投影，排除 ${projection.excludedFieldIds.length} 个字段`)
 }
 
-function buildDesignerCatalogs(scenario: CatalogScenario): FormDesignerCatalogs | undefined {
-  if (scenario === 'NONE') return undefined
+function handlePrint(request?: { templateCode?: string }): void {
+  showMessage(
+    request?.templateCode ? `已请求打印模板 ${request.templateCode}` : '已请求打印当前表单',
+  )
+}
+
+function buildDesignerCatalogs(
+  scenario: CatalogScenario,
+  formDocument: DesignerDocument,
+): FormDesignerCatalogs {
+  const bpmCatalogs = buildBpmCatalogs(formDocument)
+  if (scenario === 'NONE') return bpmCatalogs
   const components = resolveDesignerCatalogComponents().components.map((item) => {
     if (item.componentType === 'scan-code') {
       return {
@@ -288,9 +321,114 @@ function buildDesignerCatalogs(scenario: CatalogScenario): FormDesignerCatalogs 
     }
   })
   if (scenario === 'CAPABILITIES') {
-    return { components, capabilities: { scan: false } }
+    return { ...bpmCatalogs, components, capabilities: { scan: false } }
   }
-  return { components }
+  return { ...bpmCatalogs, components }
+}
+
+function buildBpmCatalogs(formDocument: DesignerDocument): FormDesignerCatalogs {
+  const subject = formDocument.dataSchema.fields.find((field) => field.label === '申请主题')
+  const draft = createEmptyDesignerDocument('playground-layout-template')
+  const group = createNodeFromComponent(draft, 'group', {
+    configuration: { title: '套用后的分组' },
+  })
+  const templateTitle = createNodeFromComponent(draft, 'text', { label: '申请主题' })
+  if (group?.nodeType === 'CONTAINER' && templateTitle) {
+    group.slots[0]?.children.push(templateTitle)
+  }
+  return {
+    optionSources: [
+      {
+        code: 'employees',
+        name: '员工名册',
+        provider: 'local',
+        sourceId: 'employees',
+        sourceRevision: 1,
+      },
+      {
+        code: 'expense_items',
+        name: '费用科目',
+        provider: 'local',
+        sourceId: 'expense_items',
+        sourceRevision: 1,
+      },
+      { code: 'user', name: '人员目录', provider: 'local' },
+      {
+        code: 'office_supplies',
+        name: '办公用品',
+        provider: 'local',
+        sourceId: 'office_supplies',
+      },
+      {
+        code: 'purchase_process',
+        name: '采购申请流程',
+        provider: 'local',
+        sourceId: 'purchase_process',
+      },
+      {
+        code: 'materials',
+        name: '仓库物料',
+        provider: 'local',
+        sourceId: 'materials',
+      },
+      {
+        code: 'org_nodes',
+        name: '组织节点',
+        provider: 'local',
+        sourceId: 'org_nodes',
+      },
+    ],
+    resources: [
+      {
+        code: 'vendor_form',
+        name: '供应商档案',
+        kind: 'FORM',
+        referencedCodes: [],
+      },
+      {
+        code: 'asset_form',
+        name: '资产台账',
+        kind: 'FORM',
+        referencedCodes: [],
+      },
+      {
+        code: 'published_forms',
+        name: '任意已发布表单（两段选择）',
+        kind: 'FORM',
+        referencedCodes: [],
+      },
+      {
+        code: 'purchase_process',
+        name: '采购申请流程',
+        kind: 'PROCESS',
+      },
+      {
+        code: 'help_center',
+        name: '帮助中心',
+        kind: 'IFRAME',
+      },
+      {
+        code: 'dept_tree',
+        name: '部门树',
+      },
+    ],
+    layoutTemplates: [
+      {
+        code: 'bpm_section',
+        name: 'BPM 分组示例',
+        fragment: group ? [group] : [],
+        fieldKeys:
+          templateTitle?.nodeType === 'FIELD' && subject
+            ? { [templateTitle.fieldId]: subject.key }
+            : {},
+      },
+    ],
+    printTemplates: [{ code: 'expense_print', name: '费用申请打印单' }],
+    hostActions: [
+      { code: 'archive_record', name: '归档当前申请' },
+      { code: 'disabled_action', name: '已停用动作', enabled: false },
+    ],
+  }
 }
 
 function buildFieldRuntimePolicy(
@@ -395,6 +533,275 @@ function layoutFieldId(node: DesignerLayoutNode | undefined): string {
   return node?.nodeType === 'FIELD' ? node.fieldId : ''
 }
 
+function appendBpmDemoFields(document: DesignerDocument): void {
+  const deptKeyword = createNodeFromComponent(document, 'text', {
+    label: '员工部门关键字',
+    configuration: { placeholder: '用于过滤员工选择' },
+  })
+  const employeeName = createNodeFromComponent(document, 'text', { label: '选中员工姓名' })
+  const orderName = createNodeFromComponent(document, 'text', { label: '选中费用科目' })
+  const vendorName = createNodeFromComponent(document, 'text', { label: '选中供应商' })
+  const processTitle = createNodeFromComponent(document, 'text', { label: '选中流程标题' })
+  const extraNote = createNodeFromComponent(document, 'textarea', {
+    label: '补充说明',
+    configuration: { rows: 3 },
+  })
+  const showExtra = createNodeFromComponent(document, 'switch', { label: '显示补充页' })
+  const employeePicker = createNodeFromComponent(document, 'data-dialog', {
+    label: '分页 + 左树 · 员工',
+    configuration: {
+      buttonText: '选择员工',
+      picker: {
+        source: { code: 'employees', provider: 'local', sourceId: 'employees', sourceRevision: 1 },
+        conditions: [
+          {
+            id: 'emp-dept-like',
+            column: 'dept',
+            dataType: 'STRING',
+            comparator: 'LIKE',
+            valueSource: { type: 'FIELD', fieldId: layoutFieldId(deptKeyword) },
+          },
+        ],
+        returnMappings: [
+          { sourceColumn: 'empNo', targetFieldId: '', role: 'PRIMARY_KEY' },
+          {
+            sourceColumn: 'name',
+            targetFieldId: layoutFieldId(employeeName),
+            role: 'DISPLAY_NAME',
+          },
+        ],
+      },
+    },
+  })
+  const orderPicker = createNodeFromComponent(document, 'custom-data', {
+    label: '树形 · 费用科目',
+    configuration: {
+      buttonText: '选择科目',
+      picker: {
+        source: { code: 'expense_items', provider: 'local', sourceId: 'expense_items' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'code', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'name', targetFieldId: layoutFieldId(orderName), role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const supplyPicker = createNodeFromComponent(document, 'data-dialog', {
+    label: '不分页 + 左树 · 办公用品',
+    configuration: {
+      buttonText: '选择用品',
+      picker: {
+        source: { code: 'office_supplies', provider: 'local', sourceId: 'office_supplies' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'sku', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'name', targetFieldId: '', role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const userPicker = createNodeFromComponent(document, 'user', {
+    label: '不分页列表 · 经办人',
+    configuration: {
+      buttonText: '选择经办人',
+      picker: {
+        source: { code: 'user' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'id', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'label', targetFieldId: '', role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const rolePicker = createNodeFromComponent(document, 'role', {
+    label: '目录兼容 · 通知角色',
+    configuration: { buttonText: '选择角色', selectionMode: 'MULTIPLE', maxSelections: 3 },
+  })
+  const materialPicker = createNodeFromComponent(document, 'data-dialog', {
+    label: '树形 + 左树 · 物料',
+    configuration: {
+      buttonText: '选择物料',
+      picker: {
+        source: { code: 'materials', provider: 'local', sourceId: 'materials' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'code', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'name', targetFieldId: '', role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const orgPicker = createNodeFromComponent(document, 'organization', {
+    label: '树形懒加载 · 组织',
+    configuration: {
+      buttonText: '选择组织',
+      picker: {
+        source: { code: 'org_nodes' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'id', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'name', targetFieldId: '', role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const formReference = createNodeFromComponent(document, 'form-reference', {
+    label: '已绑定引用 · 供应商',
+    configuration: {
+      buttonText: '选择表单记录',
+      lookup: {
+        source: { code: 'vendor_form' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'vendorNo', targetFieldId: '', role: 'PRIMARY_KEY' },
+          { sourceColumn: 'name', targetFieldId: layoutFieldId(vendorName), role: 'DISPLAY_NAME' },
+        ],
+      },
+    },
+  })
+  const publishedFormReference = createNodeFromComponent(document, 'form-reference', {
+    label: '两段引用 · 已发布表单',
+    configuration: {
+      buttonText: '先选表单再选记录',
+      lookup: { source: { code: 'published_forms' }, conditions: [], returnMappings: [] },
+    },
+  })
+  const processReference = createNodeFromComponent(document, 'process-reference', {
+    label: '分页列表 · 采购申请',
+    configuration: {
+      buttonText: '选择流程实例',
+      lookup: {
+        source: { code: 'purchase_process' },
+        conditions: [],
+        returnMappings: [
+          { sourceColumn: 'instanceNo', targetFieldId: '', role: 'PRIMARY_KEY' },
+          {
+            sourceColumn: 'title',
+            targetFieldId: layoutFieldId(processTitle),
+            role: 'DISPLAY_NAME',
+          },
+        ],
+      },
+    },
+  })
+  const hostButton = createNodeFromComponent(document, 'button', {
+    configuration: { text: '归档当前申请', buttonType: 'primary' },
+  })
+  const iframe = createNodeFromComponent(document, 'iframe', {
+    configuration: {
+      title: '帮助中心',
+      resourceCode: 'help_center',
+      height: 280,
+      allowForms: true,
+      allowPopups: false,
+      allowScripts: false,
+    },
+  })
+  const legacyIframe = createNodeFromComponent(document, 'iframe', {
+    configuration: {
+      title: '历史自由地址',
+      url: 'https://example.org/legacy',
+      height: 200,
+    },
+  })
+  const tabs = createNodeFromComponent(document, 'tabs', {
+    configuration: { tabs: ['基础信息', '补充页'] },
+  })
+  const pickerGroup = createNodeFromComponent(document, 'group', {
+    configuration: { title: '数据选择器形态', columns: 1 },
+  })
+  const pickerNodes = [
+    deptKeyword,
+    employeePicker,
+    employeeName,
+    processReference,
+    processTitle,
+    userPicker,
+    supplyPicker,
+    orderPicker,
+    orderName,
+    materialPicker,
+    orgPicker,
+    formReference,
+    vendorName,
+    publishedFormReference,
+    rolePicker,
+  ]
+  if (pickerGroup?.nodeType === 'CONTAINER') {
+    for (const node of pickerNodes) {
+      if (node) pickerGroup.slots[0]?.children.push(node)
+    }
+    document.uiSchema.root.push(pickerGroup)
+  } else {
+    for (const node of pickerNodes) {
+      if (node) document.uiSchema.root.push(node)
+    }
+  }
+  if (showExtra) document.uiSchema.root.push(showExtra)
+  if (tabs?.nodeType === 'CONTAINER') {
+    const first = tabs.slots[0]
+    const second = tabs.slots[1]
+    if (first && extraNote) first.children.push(extraNote)
+    if (second) {
+      const extraField = createNodeFromComponent(document, 'text', {
+        label: '仅补充页可见',
+        configuration: { placeholder: '隐藏页签时不校验、不提交' },
+      })
+      if (extraField?.nodeType === 'FIELD') {
+        const field = document.dataSchema.fields.find((item) => item.id === extraField.fieldId)
+        if (field) field.required = true
+        second.children.push(extraField)
+      }
+      if (showExtra?.nodeType === 'FIELD') {
+        second.behavior = {
+          stateRules: [
+            {
+              id: 'playground-tab-extra',
+              target: 'VISIBLE',
+              valueWhenTrue: true,
+              valueWhenFalse: false,
+              condition: {
+                kind: 'CALL',
+                function: 'EQ',
+                arguments: [
+                  { kind: 'FIELD', fieldId: showExtra.fieldId, scope: 'ROOT' },
+                  { kind: 'LITERAL', value: true },
+                ],
+              },
+            },
+          ],
+        }
+      }
+    }
+    document.uiSchema.root.push(tabs)
+  }
+  if (iframe) document.uiSchema.root.push(iframe)
+  if (legacyIframe) document.uiSchema.root.push(legacyIframe)
+  if (hostButton) {
+    document.uiSchema.root.push(hostButton)
+    document.eventFlows.push({
+      id: 'playground_host_action_flow',
+      code: 'playground_host_action',
+      name: '演示宿主动作',
+      trigger: { scope: 'COMPONENT', event: 'CLICK', nodeId: hostButton.id },
+      enabled: true,
+      steps: [
+        {
+          id: 'playground_host_action_step',
+          stepType: 'ACTION',
+          name: '归档',
+          actionType: 'HOST_ACTION',
+          configuration: { actionCode: 'archive_record' },
+          guardFailure: 'SKIP',
+          onError: 'STOP',
+        },
+      ],
+    })
+  }
+}
+
 function createPlaygroundDocument(): DesignerDocument {
   const value = createDemoDesignerDocument('dx-form-playground')
   value.name = 'Form Gen 独立组件示例'
@@ -410,6 +817,12 @@ function createPlaygroundDocument(): DesignerDocument {
   })
   if (scanCode) value.uiSchema.root.push(scanCode)
   appendCaptureDemoFields(value)
+  appendBpmDemoFields(value)
+  value.actionBar.buttons = value.actionBar.buttons.map((button) =>
+    button.action === 'PRINT'
+      ? { ...button, enabled: true, templateCode: 'expense_print' }
+      : button,
+  )
   const typeField = value.dataSchema.fields.find((field) => field.label === '申请类型')
   const noteField = value.dataSchema.fields.find((field) => field.label === '申请说明')
   if (noteField) noteField.required = true

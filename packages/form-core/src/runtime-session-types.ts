@@ -8,10 +8,13 @@ import type {
   DesignerRuntimeAdapters,
   DesignerRuntimeMode,
   DesignerSubmissionProjection,
+  DesignerValidationRule,
   FormFieldAccessFallback,
   FormFieldRuntimePolicyMap,
   FormRuntimeAdapterContext,
 } from './types'
+import type { FormPickerProviderMap } from './picker-provider'
+import type { DesignerServerIssuesApplyResult, FormServerValidationIssue } from './server-issues'
 
 /** 宿主不透明版本；Core 仅做相等比较和传递，不推断版本先后。 */
 export type DesignerRuntimeVersion = string | number
@@ -434,8 +437,18 @@ export interface CreateDesignerRuntimeSessionOptions {
   relationRuntimePolicy?: FormRelationRuntimePolicyResolver
   /** 可选细粒度宿主能力。 */
   adapters?: DesignerRuntimeAdapters
+  /**
+   * 数据选择器注册表，按 Provider 编码索引。
+   *
+   * 供数据对话框、目录类控件与引用类控件消费；只存在于运行期，不写入表单文档。
+   */
+  pickerProviders?: FormPickerProviderMap
   /** 不写入文档的宿主上下文。 */
   adapterContext?: FormRuntimeAdapterContext
+  /** 事件流与动作栏打印；缺省时 PRINT 失败关闭。 */
+  print?: (request?: import('./types').DesignerPrintRequest) => void
+  /** 宿主提供的 IANA 时区标识，例如 `Asia/Shanghai`，用于时间点展示与输入换算。 */
+  timeZone?: string
   /** 对默认资源上限的显式覆盖。 */
   limits?: Partial<DesignerRuntimeLimits>
 }
@@ -448,8 +461,12 @@ export interface DesignerRuntimeSession {
   readonly mode: Exclude<DesignerRuntimeMode, 'DESIGN'>
   /** 当前宿主能力，供通用字段控件消费。 */
   readonly adapters: DesignerRuntimeAdapters
+  /** 当前数据选择器注册表，供选择类控件消费。 */
+  readonly pickerProviders: FormPickerProviderMap
   /** 当前宿主上下文。 */
   readonly adapterContext: FormRuntimeAdapterContext
+  /** 当前 IANA 时区标识；缺省时按运行环境时区展示。 */
+  readonly timeZone: string | undefined
   /** 当前资源上限。 */
   readonly limits: DesignerRuntimeLimits
   /** 返回与内部可变状态隔离的快照。 */
@@ -492,8 +509,35 @@ export interface DesignerRuntimeSession {
   projectLegacySubmission(): Promise<DesignerSubmissionProjection | null>
   /** 精确消费当前批次回执；成功建立基线，拒绝保留输入，未知结果保持冻结。 */
   applyReceipt(receipt: DesignerSaveReceipt): DesignerRuntimeCommandResult
+  /**
+   * 主动执行全表或指定字段校验，并将结果写入当前会话反馈与诊断。
+   *
+   * @param options 可选指定行、字段及触发时机（默认 `'SUBMIT'` 全量校验）。
+   * @returns 校验失败的问题清单；全部通过时返回空数组。
+   */
+  validate(options?: {
+    rowKey?: string
+    fieldId?: string
+    trigger?: DesignerValidationRule['trigger']
+  }): Promise<DesignerRuntimeIssue[]>
+  /**
+   * 写入服务端结构化校验错误并按数据路径定位到具体字段（含子表行）。
+   *
+   * 已定位错误写入对应字段的 `feedbacks`，无法定位的错误在 `unmatched` 中返回给宿主兜底处理。
+   */
+  applyServerIssues(
+    serverIssues: readonly FormServerValidationIssue[],
+  ): DesignerServerIssuesApplyResult
+  /** 清除通过 `applyServerIssues` 写入的服务端校验错误。 */
+  clearServerIssues(): void
   /** 恢复最近成功基线；在途保存期间拒绝重置。 */
   reset(): DesignerRuntimeCommandResult
+  /**
+   * 动作栏打印；把模板编码交给创建会话时注入的 `print`。
+   *
+   * 未注入时失败关闭，不会回退到浏览器打印。
+   */
+  print(request?: import('./types').DesignerPrintRequest): DesignerRuntimeCommandResult
   /** 取消请求、清除订阅和草稿，迟到结果不得再写入。 */
   dispose(): void
 }

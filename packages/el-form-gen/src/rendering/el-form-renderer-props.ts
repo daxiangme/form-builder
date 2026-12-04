@@ -7,8 +7,11 @@ import type {
   FormFieldAccessFallback,
   FormFieldRuntimePolicyMap,
   FormRuntimeAdapterContext,
+  DesignerPrintRequest,
   DesignerRuntimeSession,
+  FormPickerProviderMap,
 } from '@daxiangme/form-core'
+import type { ElFormElementPlusLocale } from '../infrastructure/form-element-plus-locale'
 
 /** ElFormRenderer 旧一级表单的公共属性；新关系使用 session 入口。 */
 export interface ElFormRendererLegacyProps {
@@ -34,6 +37,18 @@ export interface ElFormRendererLegacyProps {
   device?: DesignerDevice
   /** 宿主细粒度能力。 */
   adapters?: DesignerRuntimeAdapters
+  /**
+   * 数据选择器注册表，按 Provider 编码索引。
+   *
+   * 数据对话框、人员 / 角色 / 组织 / 岗位与表单 / 流程引用都从这里取列定义与取数方式。
+   */
+  pickerProviders?: FormPickerProviderMap
+  /**
+   * Element Plus 语言包，与 `element-plus/es/locale/lang/*` 相同。
+   *
+   * 分页等控件文案走语言包本身；查询、重置、确认选择等组件文案按 `name` 切换。未传时跟随插件或宿主已安装的语言。
+   */
+  locale?: ElFormElementPlusLocale
   /** 与设计文档隔离的宿主上下文。 */
   adapterContext?: FormRuntimeAdapterContext
   /** 初始打开的模块编码。 */
@@ -44,6 +59,12 @@ export interface ElFormRendererLegacyProps {
   overlayOnly?: boolean
   /** 是否显示运行工具栏。 */
   showToolbar?: boolean
+  /**
+   * 动作栏与事件流打印回调。
+   *
+   * 由宿主完成 Word / LibreOffice 等真实渲染；缺省时 PRINT 失败关闭。
+   */
+  print?: (request?: DesignerPrintRequest) => void
   /** 旧入口不可同时传入会话。 */
   session?: never
 }
@@ -60,6 +81,12 @@ export interface ElFormRendererSessionProps {
   overlayOnly?: boolean
   /** 是否显示保存、重置和保存状态工具栏。 */
   showToolbar?: boolean
+  /**
+   * Element Plus 语言包，与 `element-plus/es/locale/lang/*` 相同。
+   *
+   * 分页等控件文案走语言包本身；查询、重置、确认选择等组件文案按 `name` 切换。未传时跟随插件或宿主已安装的语言。
+   */
+  locale?: ElFormElementPlusLocale
   /** 文档由 session 持有，禁止重复传入。 */
   document?: never
   /** 值由 session 持有，禁止重复传入。 */
@@ -72,6 +99,8 @@ export interface ElFormRendererSessionProps {
   fieldRuntimePolicyFallback?: never
   /** Adapter 在创建 session 时注入。 */
   adapters?: never
+  /** 数据选择器在创建 session 时注入。 */
+  pickerProviders?: never
   /** 上下文在创建 session 时注入。 */
   adapterContext?: never
   /** 新入口使用 activeModule。 */

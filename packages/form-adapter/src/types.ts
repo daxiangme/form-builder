@@ -30,10 +30,10 @@ export interface CreateDxBpmFormAdapterOptions {
   navigateResource?: (resourceCode: string, openInNewPage: boolean) => Promise<void>
   confirmOverwrite?: (message: string) => Promise<boolean>
   /**
-   * 由宿主补齐关系、目录、扫码、定位与数据源等端口。
+   * 由宿主补齐关系、目录、结构化选择、引用选择、受控页面、扫码、定位与数据源等端口。
    *
-   * 扫码与定位没有包内默认实现：缺少 extras.scan / extras.location 时对应控件失败关闭。
-   * 地图 Key、OCR 鉴权与扫码外壳都由宿主在 extras 实现中持有，不要写进表单配置。
+   * 扫码、定位、structuredPicker、referenceLookup、embeddedResource 没有包内默认实现：
+   * 缺少 extras 对应端口时控件失败关闭。地图 Key、OCR 鉴权、选择器 HTTP 与扫码外壳都由宿主在 extras 实现中持有，不要写进表单配置。
    */
   extras?: FormRuntimeAdapters
 }

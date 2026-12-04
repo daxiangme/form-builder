@@ -99,21 +99,21 @@ function cloneValue<T>(value: T): T {
 .designer-batch-default-editor {
   display: flex;
   max-height: 560px;
-  padding-top: var(--daxiang-form-space-3);
+  padding-top: var(--dx-form-space-3);
   flex-direction: column;
   overflow-y: auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-batch-default-editor article {
   display: grid;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: var(--el-fill-color-extra-light);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: var(--el-border-radius-base);
   grid-template-columns: minmax(180px, 0.8fr) minmax(220px, 1.2fr);
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .designer-batch-default-editor article span {

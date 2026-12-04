@@ -49,6 +49,14 @@
             show-icon
             :title="registration.hostSetupHint"
           />
+          <ElAlert
+            v-if="legacyIframeUrl"
+            type="warning"
+            :closable="false"
+            show-icon
+            title="请改选受控资源"
+            :description="`历史自由地址不会在运行期加载：${legacyIframeUrl}`"
+          />
 
           <ElCollapse v-model="openedSections">
             <ElCollapseItem
@@ -180,6 +188,17 @@
                     隐藏后内部字段不校验</small
                   >
                   <ElButton plain @click="emit('open-container-conditions')">配置</ElButton>
+                </div>
+                <div
+                  v-for="slot in selectedTabSlots"
+                  :key="slot.id"
+                  class="designer-inspector__slot-condition"
+                >
+                  <span>{{ slot.label }}</span>
+                  <small>{{ slot.behavior?.stateRules.length ?? 0 }} 条规则 · 仅影响该页签</small>
+                  <ElButton plain @click="emit('open-slot-conditions', slot.slotCode)"
+                    >配置</ElButton
+                  >
                 </div>
               </div>
             </ElCollapseItem>
@@ -337,6 +356,9 @@
                     :model-value="configurationValue(definition.key)"
                     :configuration="selectedConfiguration"
                     :field-candidates="assignmentFieldCandidates"
+                    :catalogs="catalogs"
+                    :picker-providers="pickerProviders"
+                    :component-type="registration.componentType"
                     @update:model-value="updateConfiguration(definition.key, $event)"
                   />
                   <small v-if="definition.description">{{ definition.description }}</small>
@@ -713,6 +735,16 @@
                 >{{ button.label }}</ElCheckbox
               >
             </div>
+            <ElFormItem v-if="printActionButton" label="动作栏打印模板">
+              <DesignerCatalogReferenceSelect
+                :model-value="printActionButton.templateCode ?? ''"
+                :catalogs="catalogs"
+                resource-type="PRINT_TEMPLATE"
+                placeholder="选择 Word 模板"
+                empty-reason="请通过 catalogs.printTemplates 注入打印模板"
+                @update:model-value="updatePrintTemplate($event)"
+              />
+            </ElFormItem>
             <ElDivider content-position="left">全局高级能力</ElDivider>
             <div class="designer-inspector__global-actions">
               <FormButton plain icon="ri:flashlight-line" @click="emit('open-event-editor')">
@@ -784,10 +816,12 @@ import type {
   DesignerPropertyDefinition,
   DesignerRadiusValue,
   FormDesignerCatalogs,
+  FormPickerProviderMap,
   DesignerRelationPatch,
   DesignerRootEntityPatch,
 } from '@daxiangme/form-core'
 import DesignerFieldDefaultValueEditor from './DesignerFieldDefaultValueEditor.vue'
+import DesignerCatalogReferenceSelect from './DesignerCatalogReferenceSelect.vue'
 import DesignerPropertyEditorHost from './DesignerPropertyEditorHost.vue'
 import DesignerDataModelSourceIdentity from './DesignerDataModelSourceIdentity.vue'
 
@@ -799,6 +833,8 @@ const props = defineProps<{
   selectedField?: DesignerField
   activeModule?: DesignerOverlayModule
   catalogs?: FormDesignerCatalogs
+  /** 宿主注册的数据选择器，供选择类属性编辑器预读列定义。 */
+  pickerProviders?: FormPickerProviderMap
   activeTab?: 'component' | 'form'
 }>()
 const emit = defineEmits<{
@@ -817,6 +853,7 @@ const emit = defineEmits<{
   'update-module': [moduleCode: string, patch: Partial<DesignerOverlayModule>]
   'open-field-advanced': []
   'open-container-conditions': []
+  'open-slot-conditions': [slotCode: string]
   'open-event-editor': []
   'open-global-advanced': []
   'open-schema': []
@@ -964,6 +1001,14 @@ const registration = computed<DesignerComponentRegistration | undefined>(() => {
 const selectedContainer = computed(() =>
   props.selectedNode?.nodeType === 'CONTAINER' ? props.selectedNode : undefined,
 )
+const selectedTabSlots = computed(() =>
+  selectedContainer.value?.componentType === 'tabs' ? selectedContainer.value.slots : [],
+)
+const legacyIframeUrl = computed(() => {
+  if (selectedContainer.value?.componentType !== 'iframe') return ''
+  const url = selectedContainer.value.configuration.url
+  return typeof url === 'string' && url ? url : ''
+})
 const compatibleComponents = computed(() =>
   props.selectedField
     ? compatibleDesignerComponents(props.selectedField.semanticType).map(
@@ -1215,6 +1260,18 @@ function updateModuleMaxHeight(moduleCode: string, value: unknown): void {
   })
 }
 
+const printActionButton = computed(() =>
+  props.document.actionBar.buttons.find((button) => button.action === 'PRINT'),
+)
+
+function updatePrintTemplate(templateCode: string): void {
+  emit('update-action-bar', {
+    buttons: props.document.actionBar.buttons.map((button) =>
+      button.action === 'PRINT' ? { ...button, templateCode: templateCode || undefined } : button,
+    ),
+  })
+}
+
 function updateActionButton(
   action: DesignerDocument['actionBar']['buttons'][number]['action'],
   enabled: boolean,
@@ -1307,7 +1364,7 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__tabs :deep(.el-tabs__header) {
   flex: 0 0 auto;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   margin-bottom: 0;
 }
 
@@ -1326,7 +1383,7 @@ async function jumpToSection(name: string): Promise<void> {
   min-width: 0;
   min-height: 0;
   flex: 1 1 0;
-  padding: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-3);
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
@@ -1344,13 +1401,13 @@ async function jumpToSection(name: string): Promise<void> {
 .designer-inspector__container-events {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__container-events > div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-inspector__container-events small {
@@ -1360,14 +1417,14 @@ async function jumpToSection(name: string): Promise<void> {
 .designer-inspector__section-nav {
   position: sticky;
   z-index: 4;
-  top: calc(var(--daxiang-form-space-3) * -1);
+  top: calc(var(--dx-form-space-3) * -1);
   display: flex;
   align-items: center;
-  padding: var(--daxiang-form-space-2) 0;
-  margin-bottom: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2) 0;
+  margin-bottom: var(--dx-form-space-2);
   background: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-inspector__section-nav button {
@@ -1392,9 +1449,9 @@ async function jumpToSection(name: string): Promise<void> {
 .designer-inspector__identity {
   display: grid;
   align-items: center;
-  padding-bottom: var(--daxiang-form-space-3);
+  padding-bottom: var(--dx-form-space-3);
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__identity > div {
@@ -1416,7 +1473,7 @@ async function jumpToSection(name: string): Promise<void> {
 }
 
 .designer-inspector :deep(.el-form-item) {
-  margin-bottom: var(--daxiang-form-space-3);
+  margin-bottom: var(--dx-form-space-3);
 }
 
 .designer-inspector :deep(.el-form-item__content) {
@@ -1432,12 +1489,12 @@ async function jumpToSection(name: string): Promise<void> {
 .designer-inspector__two-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__hint {
   display: block;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
   font-size: 11px;
   line-height: 1.4;
@@ -1445,20 +1502,20 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__device-grid > strong {
   display: block;
-  padding: var(--daxiang-form-space-2) 0;
+  padding: var(--dx-form-space-2) 0;
   color: var(--el-text-color-primary);
 }
 
 .designer-inspector__effective-appearance {
   display: grid;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
-  margin: var(--daxiang-form-space-2) 0;
+  padding: var(--dx-form-space-2);
+  margin: var(--dx-form-space-2) 0;
   color: var(--el-text-color-regular);
   background: var(--el-fill-color-light);
   border-radius: var(--el-border-radius-base);
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-1) var(--dx-form-space-2);
 }
 
 .designer-inspector__effective-appearance small {
@@ -1466,8 +1523,8 @@ async function jumpToSection(name: string): Promise<void> {
 }
 
 .designer-inspector__appearance-preview {
-  padding: var(--daxiang-form-space-2);
-  margin-bottom: var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-2);
+  margin-bottom: var(--dx-form-space-3);
   background: var(--el-fill-color-extra-light);
   border: 1px dashed var(--el-border-color);
   border-radius: var(--el-border-radius-base);
@@ -1475,8 +1532,8 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__appearance-preview > div {
   display: grid;
-  padding: var(--daxiang-form-space-3);
-  gap: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-3);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__appearance-preview > .is-surface-none {
@@ -1485,12 +1542,12 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__appearance-preview > .is-surface-bordered {
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: var(--daxiang-form-container-radius);
+  border-radius: var(--dx-form-container-radius);
 }
 
 .designer-inspector__appearance-preview > .is-surface-shadow {
   background: var(--el-bg-color);
-  border-radius: var(--daxiang-form-container-radius);
+  border-radius: var(--dx-form-container-radius);
   box-shadow: var(--el-box-shadow-light);
 }
 
@@ -1503,7 +1560,7 @@ async function jumpToSection(name: string): Promise<void> {
   display: flex;
   align-items: flex-start;
   flex-direction: column;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-inspector__bulk-appearance small {
@@ -1513,26 +1570,26 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__bulk-options {
   display: flex;
-  padding-top: var(--daxiang-form-space-3);
+  padding-top: var(--dx-form-space-3);
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__advanced-actions,
 .designer-inspector__global-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__advanced-actions > div {
   display: grid;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   background: var(--el-fill-color-extra-light);
   border-radius: var(--el-border-radius-base);
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-1) var(--dx-form-space-2);
 }
 
 .designer-inspector__advanced-actions small {
@@ -1546,9 +1603,9 @@ async function jumpToSection(name: string): Promise<void> {
 
 .designer-inspector__action-buttons {
   display: flex;
-  margin-bottom: var(--daxiang-form-space-3);
+  margin-bottom: var(--dx-form-space-3);
   flex-wrap: wrap;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-inspector__global-actions .el-button {

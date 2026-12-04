@@ -16,10 +16,10 @@ import {
   type FormRuntimeAdapters,
 } from '@daxiangme/form-core'
 
-/** 内存保存演示场景；UNKNOWN 模拟服务端已提交但客户端未收到回执。 */
+/** 内存保存结果；UNKNOWN 表示服务端已提交但客户端未收到回执。 */
 export type LocalRelationSaveScenario = 'SUCCESS' | 'REJECTED' | 'CONFLICT' | 'UNKNOWN'
 
-/** 候选选择演示场景；STALE 在确认校验时拒绝已有选择。 */
+/** 候选选择结果；STALE 在确认校验时拒绝已有选择。 */
 export type LocalRelationSelectionScenario = 'READY' | 'EMPTY' | 'ERROR' | 'STALE'
 
 /** 创建纯内存关系 Adapter 的公开虚拟数据选项，不得传入真实宿主引用。 */
@@ -40,9 +40,9 @@ export interface LocalRelationFormAdapterHandle {
   adapters: FormRuntimeAdapters
   /** 使用提交身份和幂等标识保存完整批次；不访问网络。 */
   save: (batch: DesignerSubmissionBatch, signal?: AbortSignal) => Promise<DesignerSaveReceipt>
-  /** 切换后续保存的演示结果；已处理批次仍返回原结果。 */
+  /** 指定后续保存结果；已处理批次仍返回原结果。 */
   setSaveScenario: (scenario: LocalRelationSaveScenario) => void
-  /** 切换后续候选查询和确认的演示场景。 */
+  /** 指定后续候选查询和确认的结果。 */
   setSelectionScenario: (scenario: LocalRelationSelectionScenario) => void
   /** 模拟后续关系加载失败，已持有的行和未保存修改保持原样。 */
   setCollectionLoadFailure: (failed: boolean) => void
@@ -56,9 +56,9 @@ interface RememberedSubmission {
 }
 
 /**
- * 创建纯内存关系 Adapter，用于真实交互演示。
+ * 创建纯内存关系 Adapter，没有后端时用来走完关系加载与保存。
  *
- * 候选引用按父行生成公开演示标识；保存先在副本验证和执行整个批次，成功后一次替换。
+ * 候选引用按父行生成公开标识；保存先在副本校验并执行整个批次，成功后一次替换。
  * 此实现不提供生产鉴权或数据库持久化，宿主应实现相同 Core 端口。
  */
 export function createLocalRelationFormAdapter(

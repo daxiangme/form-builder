@@ -94,7 +94,7 @@ function handleDragLeave(event: DragEvent): void {
 }
 
 function handleDrop(event: DragEvent): void {
-  const componentType = event.dataTransfer?.getData('application/x-daxiang-form-component') ?? ''
+  const componentType = event.dataTransfer?.getData('application/x-dx-form-component') ?? ''
   if (!componentType || !dropPlacement.value) return
   const placement = dropPlacement.value
   dropPlacement.value = ''
@@ -108,7 +108,7 @@ function handleDrop(event: DragEvent): void {
 function acceptsPaletteComponent(event: DragEvent): boolean {
   return (
     props.paletteDragActive &&
-    Array.from(event.dataTransfer?.types ?? []).includes('application/x-daxiang-form-component')
+    Array.from(event.dataTransfer?.types ?? []).includes('application/x-dx-form-component')
   )
 }
 
@@ -180,9 +180,9 @@ function updateDropPlacement(event: DragEvent): void {
 }
 
 .designer-node-frame.is-label-top .designer-node-frame__content {
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-node-frame.is-label-hidden .designer-node-frame__content {
@@ -194,7 +194,7 @@ function updateDropPlacement(event: DragEvent): void {
   display: flex;
   min-width: 0;
   align-items: center;
-  padding: var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-2);
   color: var(--el-text-color-primary);
   background: var(--el-fill-color-extra-light);
   font-size: 13px;
@@ -218,7 +218,7 @@ function updateDropPlacement(event: DragEvent): void {
 
 .designer-node-frame__control {
   min-width: 0;
-  padding: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-1) var(--dx-form-space-2);
   pointer-events: none;
   user-select: none;
 }

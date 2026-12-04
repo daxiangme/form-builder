@@ -26,6 +26,10 @@ import {
   FORM_LOCATION_MIN_PICKER_DIALOG_WIDTH,
   FORM_LOCATION_OUTPUT_FIELDS,
 } from './location-value'
+import {
+  createEmptyDesignerReferenceLookupBinding,
+  createEmptyDesignerStructuredPickerBinding,
+} from './structured-picker'
 
 const TEXT_OPTIONS: DesignerPropertyDefinition[] = [
   property('placeholder', '占位提示', 'BASIC', 'TEXT'),
@@ -73,7 +77,7 @@ const CONTAINER_APPEARANCE_PROPERTIES: DesignerPropertyDefinition[] = [
   }),
 ]
 
-/** 45 类独立表单组件的完整静态注册表。 */
+/** 46 类独立表单组件的完整静态注册表（含时刻控件 `time`）。 */
 export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Object.freeze([
   container(
     'group',
@@ -149,8 +153,11 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
       allowDelete: true,
       allowCopy: true,
       showIndex: true,
+      showSummary: false,
+      summaryMethod: 'SUM',
       pagination: false,
       pageSize: 10,
+      maxHeight: 420,
       initialRows: 0,
       relationCode: '',
       surfaceStyle: 'INHERIT',
@@ -162,6 +169,11 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
       property('allowDelete', '允许删除行', 'CAPABILITY', 'BOOLEAN'),
       property('allowCopy', '允许复制行', 'CAPABILITY', 'BOOLEAN'),
       property('showIndex', '显示序号', 'DISPLAY', 'BOOLEAN'),
+      property('showSummary', '显示合计行', 'DISPLAY', 'BOOLEAN'),
+      property('summaryMethod', '合计方式', 'DISPLAY', 'SELECT', {
+        options: selectOptions(['SUM', 'AVG'], ['求和', '平均值']),
+        visibleWhen: (configuration) => configuration.showSummary === true,
+      }),
       property('pagination', '启用分页', 'DISPLAY', 'BOOLEAN'),
       property(
         'pageSize',
@@ -170,6 +182,23 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
         presetNumberEditor(DESIGNER_PAGE_SIZE_PRESETS, 1, 100, {
           visibleWhen: (configuration) => configuration.pagination === true,
         }),
+      ),
+      property(
+        'maxHeight',
+        '表格最大高度',
+        'DISPLAY',
+        presetNumberEditor(
+          [
+            { label: '280 px', value: 280 },
+            { label: '360 px', value: 360 },
+            { label: '420 px', value: 420 },
+            { label: '560 px', value: 560 },
+            { label: '720 px', value: 720 },
+          ],
+          180,
+          960,
+          { unit: 'px' },
+        ),
       ),
       property(
         'initialRows',
@@ -351,6 +380,7 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
     'NONE',
     {
       title: '外部页面',
+      resourceCode: '',
       url: '',
       height: 480,
       allowForms: true,
@@ -359,7 +389,11 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
     },
     [
       property('title', '无障碍标题', 'BASIC', 'TEXT'),
-      property('url', 'HTTPS 地址', 'DATA', { type: 'URL', maxLength: 2048 }),
+      property('resourceCode', '受控资源', 'DATA', {
+        type: 'RESOURCE_REFERENCE',
+        resourceType: 'IFRAME',
+        unavailableReason: '请从宿主 resources 目录选择已登记 origin，不要保存自由 URL',
+      }),
       property(
         'height',
         '高度',
@@ -376,7 +410,7 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
       property('allowScripts', '允许脚本', 'CAPABILITY', 'BOOLEAN'),
     ],
     'CONDITIONAL',
-    '静态 Core 不加载任意外部 URL',
+    '运行期由 adapters.embeddedResource 解析资源编码；未注入端口时不加载第三方页面',
   ),
 
   field(
@@ -533,6 +567,18 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
       property('format', '显示格式', 'DISPLAY', { type: 'DATE_FORMAT', sourceKey: 'dateType' }),
       property('clearable', '允许清空', 'DISPLAY', 'BOOLEAN'),
       property('defaultNow', '默认当前时间', 'DATA', 'BOOLEAN'),
+    ],
+  ),
+  field(
+    'time',
+    '时间',
+    'ri:time-line',
+    'BASIC',
+    'STRING',
+    { format: 'HH:mm:ss', clearable: true, withSeconds: true },
+    [
+      property('withSeconds', '包含秒', 'DISPLAY', 'BOOLEAN'),
+      property('clearable', '允许清空', 'DISPLAY', 'BOOLEAN'),
     ],
   ),
   field(
@@ -771,14 +817,19 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
     'ri:braces-line',
     'ADVANCED',
     'OBJECT',
-    { selectionMode: 'SINGLE', maxSelections: 20, buttonText: '选择数据', displayColumns: [] },
+    {
+      selectionMode: 'SINGLE',
+      maxSelections: 20,
+      buttonText: '选择数据',
+      picker: createEmptyDesignerStructuredPickerBinding(),
+    },
     [
       ...DIRECTORY_OPTIONS.filter((item) => item.key !== 'scope'),
-      property('displayColumns', '展示列', 'DATA', 'OPTIONS'),
+      property('picker', '数据选择', 'DATA', { type: 'STRUCTURED_PICKER' }),
     ],
     12,
     'CONDITIONAL',
-    CONDITIONAL_REASON,
+    '运行期由 pickerProviders 里注册的选择器取数；未注册时选择动作失败关闭',
   ),
   field(
     'date-range',
@@ -1207,13 +1258,13 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
     'DYNAMIC',
     'OBJECT',
     {
-      options: defaultOptions(),
+      options: [],
       selectionMode: 'SINGLE',
       maxSelections: 20,
       buttonText: '选择数据',
+      picker: createEmptyDesignerStructuredPickerBinding(),
     },
     [
-      property('options', '静态演示数据', 'DATA', 'OPTIONS'),
       property('selectionMode', '选择模式', 'DATA', 'SELECT', {
         options: selectOptions(['SINGLE', 'MULTIPLE'], ['单选', '多选']),
       }),
@@ -1226,15 +1277,16 @@ export const DESIGNER_COMPONENTS: readonly DesignerComponentRegistration[] = Obj
         }),
       ),
       property('buttonText', '按钮文字', 'DISPLAY', 'TEXT'),
+      property('picker', '数据选择', 'DATA', { type: 'STRUCTURED_PICKER' }),
     ],
     12,
     'CONDITIONAL',
-    CONDITIONAL_REASON,
+    '运行期由 pickerProviders 里注册的选择器取数；未注册时选择动作失败关闭',
   ),
 ])
 
-if (DESIGNER_COMPONENTS.length !== 45) {
-  throw new Error(`独立表单设计器必须注册 45 类组件，当前为 ${DESIGNER_COMPONENTS.length} 类`)
+if (DESIGNER_COMPONENTS.length !== 46) {
+  throw new Error(`独立表单设计器必须注册 46 类组件，当前为 ${DESIGNER_COMPONENTS.length} 类`)
 }
 
 /** 按稳定组件编码读取注册项。 */
@@ -1306,11 +1358,16 @@ function directoryField(
       maxSelections: 20,
       scope: 'CURRENT_TENANT',
       buttonText: `选择${name}`,
+      picker: createEmptyDesignerStructuredPickerBinding(componentType),
     },
-    [...DIRECTORY_OPTIONS, ...extra],
+    [
+      ...DIRECTORY_OPTIONS,
+      property('picker', '数据选择', 'DATA', { type: 'STRUCTURED_PICKER' }),
+      ...extra,
+    ],
     12,
     'CONDITIONAL',
-    CONDITIONAL_REASON,
+    `运行期读 pickerProviders 里编码为 ${componentType} 的选择器；未注册时回退 adapters.directory 的名称与说明两列，两者都缺失则选择动作失败关闭`,
   )
 }
 
@@ -1325,7 +1382,13 @@ function referenceField(
     icon,
     'ADVANCED',
     'REFERENCE',
-    { selectionMode: 'SINGLE', maxSelections: 20, pageSize: 20, buttonText: `选择${name}` },
+    {
+      selectionMode: 'SINGLE',
+      maxSelections: 20,
+      pageSize: 20,
+      buttonText: `选择${name}`,
+      lookup: createEmptyDesignerReferenceLookupBinding(),
+    },
     [
       property('selectionMode', '选择模式', 'DATA', 'SELECT', {
         options: selectOptions(['SINGLE', 'MULTIPLE'], ['单选', '多选']),
@@ -1345,10 +1408,13 @@ function referenceField(
         presetNumberEditor(DESIGNER_PAGE_SIZE_PRESETS, 5, 100),
       ),
       property('buttonText', '按钮文字', 'DISPLAY', 'TEXT'),
+      property('lookup', componentType === 'process-reference' ? '流程引用' : '表单引用', 'DATA', {
+        type: 'REFERENCE_LOOKUP',
+      }),
     ],
     12,
     'CONDITIONAL',
-    CONDITIONAL_REASON,
+    '运行期由 pickerProviders 里注册的选择器取数；设计态已绑定定义时直接选记录，未绑定时先选已发布定义',
   )
 }
 
@@ -1464,6 +1530,8 @@ interface LegacyPropertyExtra {
   visibleWhen?: (configuration: Readonly<Record<string, unknown>>) => boolean
   maxLength?: number
   unit?: string
+  resourceType?: Extract<DesignerPropertyEditor, { type: 'RESOURCE_REFERENCE' }>['resourceType']
+  unavailableReason?: string
 }
 
 function legacyPropertyEditor(
@@ -1503,11 +1571,13 @@ function legacyPropertyEditor(
   if (type === 'RESOURCE_REFERENCE') {
     return {
       type,
-      resourceType: 'FORM',
-      unavailableReason: '资源 Adapter 尚未接入',
+      resourceType: extra.resourceType ?? 'FORM',
+      unavailableReason: extra.unavailableReason ?? '尚未提供对应宿主目录',
       ...shared,
     }
   }
+  if (type === 'STRUCTURED_PICKER') return { type, ...shared }
+  if (type === 'REFERENCE_LOOKUP') return { type, ...shared }
   if (type === 'GRID_SPAN') return { type, device: 'desktop', ...shared }
   if (type === 'GRID_OFFSET') return { type, spanKey: 'span', ...shared }
   if (type === 'URL') return { type, maxLength: extra.maxLength, ...shared }

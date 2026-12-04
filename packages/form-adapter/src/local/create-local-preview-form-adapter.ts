@@ -16,7 +16,7 @@ export interface LocalPreviewFormAdapterHandle {
 /**
  * 创建只使用浏览器内存的预览 Adapter。
  *
- * 文件不会发起网络请求；Object URL 只在当前页面会话有效，调用方卸载 Playground 时应执行 dispose。
+ * 文件不会发起网络请求；Object URL 只在当前页面会话有效，页面卸载时应执行 dispose。
  */
 export function createLocalPreviewFormAdapter(
   options: CreateLocalPreviewFormAdapterOptions = {},
@@ -80,6 +80,19 @@ export function createLocalPreviewFormAdapter(
           items: filtered.slice(offset, offset + request.pageSize),
           totalCount: filtered.length,
         }
+      },
+    },
+    embeddedResource: {
+      async resolve(request) {
+        return resolveLocalEmbeddedResource(request.resourceCode)
+      },
+    },
+    hostAction: {
+      async execute() {
+        return
+      },
+      async navigateResource() {
+        return
       },
     },
     ocr: {
@@ -207,7 +220,7 @@ function mountLocalLocationCanvas(
   }
   canvas.replaceChildren()
   const surface = document.createElement('div')
-  surface.className = 'daxiang-form-local-location-canvas'
+  surface.className = 'dx-form-local-location-canvas'
   surface.style.cssText =
     'position:relative;height:100%;min-height:320px;cursor:crosshair;overflow:hidden;background:linear-gradient(90deg,rgba(64,158,255,.08) 1px,transparent 1px),linear-gradient(rgba(64,158,255,.08) 1px,transparent 1px),linear-gradient(180deg,#e8f3ff,#f5f7fa);background-size:48px 48px,48px 48px,auto;'
   const pin = document.createElement('div')
@@ -256,7 +269,7 @@ function openLocalLocationPicker(
   if (typeof document === 'undefined') throw new Error('当前环境无法打开地图选点')
   return new Promise((resolve) => {
     const overlay = document.createElement('div')
-    overlay.className = 'daxiang-form daxiang-form-local-location-picker'
+    overlay.className = 'dx-form dx-form-local-location-picker'
     overlay.style.cssText =
       'position:fixed;inset:0;z-index:4000;display:grid;place-items:center;background:rgba(15,23,42,.45);'
     const dialog = document.createElement('div')
@@ -352,4 +365,19 @@ function localDirectoryItems(subjectType: string): Array<{
     'data-dialog': [{ id: 'dialog-1', label: '数据行 001', description: '本地数据对话框' }],
   }
   return catalog[subjectType] ?? []
+}
+
+function resolveLocalEmbeddedResource(resourceCode: string): {
+  url: string
+  sandboxSummary: string
+} {
+  const catalog: Record<string, { url: string; sandboxSummary: string }> = {
+    help_center: {
+      url: 'https://example.com/',
+      sandboxSummary: '允许同源与表单；禁止弹窗与脚本',
+    },
+  }
+  const item = catalog[resourceCode]
+  if (!item) throw new Error(`资源 ${resourceCode} 不在受控名单中，页面未加载`)
+  return item
 }

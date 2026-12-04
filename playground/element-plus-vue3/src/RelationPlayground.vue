@@ -1,5 +1,5 @@
 <template>
-  <section class="daxiang-form relation-playground">
+  <section class="dx-form relation-playground">
     <header class="relation-playground__header">
       <div>
         <p class="relation-playground__eyebrow">关系表单 · 公开虚拟数据</p>
@@ -88,6 +88,7 @@
         :key="snapshot.sessionId"
         :session="session"
         :device="device"
+        :locale="elementPlusLocale"
         show-toolbar
         @submission="save"
       />
@@ -105,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import {
   ElFormRenderer,
   createDesignerRuntimeSession,
@@ -125,6 +127,9 @@ import {
 } from './relation-playground-fixture'
 
 defineOptions({ name: 'RelationPlayground' })
+
+const elementPlusLocale = zhCn
+
 withDefaults(
   defineProps<{
     /** 复用演示页设备选择，切换不会重建关系会话。 */
@@ -297,7 +302,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.daxiang-form.relation-playground {
+.dx-form.relation-playground {
   display: grid;
   width: min(1480px, 100%);
   padding: 28px;
@@ -306,38 +311,38 @@ onBeforeUnmount(() => {
   gap: 20px;
 }
 
-.daxiang-form .relation-playground__header,
-.daxiang-form .relation-playground__status,
-.daxiang-form .relation-playground__receipt {
+.dx-form .relation-playground__header,
+.dx-form .relation-playground__status,
+.dx-form .relation-playground__receipt {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
 }
 
-.daxiang-form .relation-playground__header {
+.dx-form .relation-playground__header {
   justify-content: space-between;
 }
 
-.daxiang-form .relation-playground__header h1 {
+.dx-form .relation-playground__header h1 {
   margin: 0 0 12px;
   font-size: 26px;
   font-weight: 600;
 }
 
-.daxiang-form .relation-playground__header p {
+.dx-form .relation-playground__header p {
   margin: 0;
   color: var(--el-text-color-secondary);
   line-height: 1.7;
 }
 
-.daxiang-form .relation-playground__header .relation-playground__eyebrow {
+.dx-form .relation-playground__header .relation-playground__eyebrow {
   margin-bottom: 10px;
   color: var(--el-color-primary);
   font-size: 13px;
 }
 
-.daxiang-form .relation-playground__controls {
+.dx-form .relation-playground__controls {
   display: grid;
   padding: 20px;
   border: 1px solid var(--el-border-color-light);
@@ -347,24 +352,24 @@ onBeforeUnmount(() => {
   grid-template-columns: 1.4fr 1fr 1fr;
 }
 
-.daxiang-form .relation-playground__controls label {
+.dx-form .relation-playground__controls label {
   display: grid;
   min-width: 0;
   gap: 8px;
 }
 
-.daxiang-form .relation-playground__controls label > span {
+.dx-form .relation-playground__controls label > span {
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
-.daxiang-form .relation-playground__status,
-.daxiang-form .relation-playground__receipt {
+.dx-form .relation-playground__status,
+.dx-form .relation-playground__receipt {
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
-.daxiang-form .relation-playground__form {
+.dx-form .relation-playground__form {
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--el-border-color-light);
@@ -372,17 +377,17 @@ onBeforeUnmount(() => {
   background: var(--el-bg-color);
 }
 
-.daxiang-form .relation-playground__receipt {
+.dx-form .relation-playground__receipt {
   padding: 16px 0;
   border-top: 1px solid var(--el-border-color-light);
 }
 
 @media (width <= 900px) {
-  .daxiang-form.relation-playground {
+  .dx-form.relation-playground {
     padding: 16px;
   }
 
-  .daxiang-form .relation-playground__controls {
+  .dx-form .relation-playground__controls {
     grid-template-columns: 1fr;
   }
 }

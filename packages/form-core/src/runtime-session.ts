@@ -1,5 +1,10 @@
 import { decodeDesignerDocument } from './designer-document'
 import { parseDesignerFieldAssignments } from './field-assignment'
+import {
+  parseDesignerReferenceLookupBinding,
+  parseDesignerStructuredPickerBinding,
+  toDesignerFieldAssignments,
+} from './structured-picker'
 import { executeDesignerEventFlow } from './event-flow'
 import {
   evaluateDesignerCondition,
@@ -15,10 +20,18 @@ import {
 import {
   resolveDesignerFieldState,
   resolveDesignerNodeState,
+  resolveDesignerSlotState,
+  createDesignerSlotPlacementKey,
+  parseDesignerSlotPlacementKey,
   validateDesignerField,
   projectDesignerFieldFeedback,
 } from './validation'
 import { projectDesignerSubmission } from './submission'
+import {
+  resolveDesignerServerIssueTarget,
+  type DesignerServerIssuesApplyResult,
+  type FormServerValidationIssue,
+} from './server-issues'
 import type {
   DesignerExpression,
   DesignerExpressionFieldScope,
@@ -29,6 +42,7 @@ import type {
   DesignerResolvedFieldState,
   DesignerResolvedNodeState,
   DesignerSubmissionProjection,
+  DesignerValidationRule,
   FormFieldAccessFallback,
   FormFieldRuntimePolicy,
   FormFieldRuntimePolicyMap,
@@ -144,7 +158,9 @@ function createSession(
   const entityById = new Map(document.dataSchema.entities.map((entity) => [entity.id, entity]))
   const fieldPlacements = indexFieldPlacements(document)
   const adapters = options.adapters ?? {}
+  const pickerProviders = options.pickerProviders ?? {}
   const adapterContext = cloneRuntime(options.adapterContext ?? {})
+  const timeZone = options.timeZone
   const sessionId = createRuntimeKey('session')
   let mode = options.mode ?? 'CREATE'
   let globalFields = options.fieldRuntimePolicy
@@ -226,33 +242,41 @@ function createSession(
       ? cloneRuntime(error.issue)
       : { code: 'RUNTIME_FAILED', message: '运行操作未完成，请检查当前状态后重试' }
   }
+  let cachedSnapshot: DesignerRuntimeSnapshot | undefined
+  const serverFeedbackKeys = new Set<string>()
   function emit(): void {
     revision += 1
+    cachedSnapshot = undefined
     if (status === 'DISPOSED') return
+    const nextSnapshot = snapshot()
     for (const listener of [...listeners]) {
       try {
-        listener(snapshot())
+        listener(nextSnapshot)
       } catch {
         /* 订阅者失败不能破坏已执行的会话命令。 */
       }
     }
   }
   function snapshot(): DesignerRuntimeSnapshot {
-    return cloneRuntime({
-      sessionId,
-      revision,
-      baselineRevision,
-      status:
-        status === 'READY' && (preparation || legacyPreparation || draftLocked)
-          ? 'PREPARING'
-          : status,
-      value,
-      dirty: isDirty(),
-      issues,
-      feedbacks,
-      pendingSubmission,
-      activeDraft,
-    })
+    if (cachedSnapshot) return cachedSnapshot
+    cachedSnapshot = Object.freeze(
+      cloneRuntime({
+        sessionId,
+        revision,
+        baselineRevision,
+        status:
+          status === 'READY' && (preparation || legacyPreparation || draftLocked)
+            ? 'PREPARING'
+            : status,
+        value,
+        dirty: isDirty(),
+        issues,
+        feedbacks,
+        pendingSubmission,
+        activeDraft,
+      }),
+    )
+    return cachedSnapshot
   }
   function isDirty(): boolean {
     if (
@@ -657,6 +681,14 @@ function createSession(
   }
   function readNodeState(rowKey: string, nodeId: string): DesignerResolvedNodeState {
     const item = address(rowKey)
+    const slotRef = parseDesignerSlotPlacementKey(nodeId)
+    if (slotRef) {
+      const container = findLayoutNode(slotRef.containerId)
+      if (!container || container.nodeType !== 'CONTAINER') return { visible: false }
+      const slot = container.slots.find((item) => item.slotCode === slotRef.slotCode)
+      if (!slot) return { visible: false }
+      return resolveDesignerSlotState(slot, expressionRuntime(item))
+    }
     const node = findLayoutNode(nodeId)
     if (!node) return { visible: false }
     return resolveDesignerNodeState(node, expressionRuntime(item))
@@ -770,7 +802,7 @@ function createSession(
     const sourceField = fields.get(sourceFieldId)
     if (!sourceField)
       failRuntime('FIELD_MISSING', '字段定义不存在', { rowKey, fieldId: sourceFieldId })
-    const mappings = parseDesignerFieldAssignments(sourceField.configuration.fieldMappings)
+    const mappings = resolveAssignmentMappings(sourceField)
     const confirm = sourceField.configuration.confirmOverwriteOnAssignment !== false
     const skipped: DesignerRuntimeIssue[] = []
     const item = address(rowKey)
@@ -1692,6 +1724,7 @@ function createSession(
             const result = reset()
             if (!result.ok) throw new RuntimeSessionFailure(result.issues[0])
           },
+          print: options.print,
           openModule: (moduleCode) => {
             beginDraft(item.row.clientRowKey, moduleCode)
           },
@@ -2069,15 +2102,48 @@ function createSession(
         status = 'READY'
         pendingSubmission = undefined
         issues = receipt.issues.length
-          ? receipt.issues.map((issue) => ({
-              code: receipt.status === 'CONFLICT' ? 'SAVE_CONFLICT' : 'SAVE_REJECTED',
-              message:
+          ? receipt.issues.map((issue) => {
+              const resolved = resolveDesignerServerIssueTarget(document, value, {
+                path: issue.path,
+                message: issue.message,
+                code: issue.code,
+                rowKey: issue.rowKey,
+                fieldId: issue.fieldId,
+              })
+              const rowKey =
+                issue.rowKey && rows.has(issue.rowKey)
+                  ? issue.rowKey
+                  : resolved.matched
+                    ? resolved.rowKey
+                    : undefined
+              const fieldId =
+                issue.fieldId && fields.has(issue.fieldId)
+                  ? issue.fieldId
+                  : resolved.matched
+                    ? resolved.fieldId
+                    : undefined
+              const defaultMessage =
                 receipt.status === 'CONFLICT'
                   ? '保存存在版本冲突，当前输入已保留'
-                  : '宿主拒绝此次保存，当前输入已保留',
-              rowKey: issue.rowKey && rows.has(issue.rowKey) ? issue.rowKey : undefined,
-              fieldId: issue.fieldId && fields.has(issue.fieldId) ? issue.fieldId : undefined,
-            }))
+                  : '宿主拒绝此次保存，当前输入已保留'
+              const readableMessage =
+                receipt.status === 'REJECTED' && rowKey && fieldId && issue.message.trim()
+                  ? issue.message.trim()
+                  : defaultMessage
+              if (rowKey && fieldId) {
+                const key = createDesignerRuntimeFeedbackKey(rowKey, fieldId)
+                feedbacks[key] = { error: readableMessage }
+                serverFeedbackKeys.add(key)
+              }
+              return {
+                code: receipt.status === 'CONFLICT' ? 'SAVE_CONFLICT' : 'SAVE_REJECTED',
+                message: readableMessage,
+                path: issue.path,
+                scope: resolved.scope ?? issue.scope,
+                rowKey,
+                fieldId,
+              }
+            })
           : [{ code: 'SAVE_REJECTED', message: '保存未成功，当前输入已保留' }]
         emit()
         return { ok: false, issues: cloneRuntime(issues) }
@@ -2490,6 +2556,78 @@ function createSession(
     emit()
     return legacyPreparation
   }
+  async function runPublicValidation(validateOptions?: {
+    rowKey?: string
+    fieldId?: string
+    trigger?: DesignerValidationRule['trigger']
+  }): Promise<DesignerRuntimeIssue[]> {
+    assertUsable()
+    const trigger = validateOptions?.trigger ?? 'SUBMIT'
+    const previousIssues = issues
+    try {
+      await validate(false, trigger, validateOptions?.rowKey, validateOptions?.fieldId)
+      if (trigger === 'SUBMIT') issues = []
+      emit()
+      return []
+    } catch (error) {
+      if (error instanceof RuntimeSessionFailure) {
+        emit()
+        return cloneRuntime(issues)
+      }
+      issues = previousIssues
+      const fallback = safeIssue(error)
+      emit()
+      return [fallback]
+    }
+  }
+  function clearServerIssues(): void {
+    assertUsable()
+    let changed = false
+    for (const key of serverFeedbackKeys) {
+      if (key in feedbacks) {
+        delete feedbacks[key]
+        changed = true
+      }
+    }
+    serverFeedbackKeys.clear()
+    const nextIssues = issues.filter((item) => item.code !== 'SERVER_VALIDATION')
+    if (nextIssues.length !== issues.length) {
+      issues = nextIssues
+      changed = true
+    }
+    if (changed) emit()
+  }
+  function applyServerIssues(
+    serverIssues: readonly FormServerValidationIssue[],
+  ): DesignerServerIssuesApplyResult {
+    assertUsable()
+    for (const key of serverFeedbackKeys) delete feedbacks[key]
+    serverFeedbackKeys.clear()
+    const matched: DesignerRuntimeIssue[] = []
+    const unmatched: FormServerValidationIssue[] = []
+    for (const item of serverIssues) {
+      const target = resolveDesignerServerIssueTarget(document, value, item)
+      const message = item.message.trim() || '服务端校验未通过'
+      if (target.matched && target.rowKey && target.fieldId) {
+        const key = createDesignerRuntimeFeedbackKey(target.rowKey, target.fieldId)
+        feedbacks[key] = { error: message }
+        serverFeedbackKeys.add(key)
+        matched.push({
+          code: item.code || 'SERVER_VALIDATION',
+          message,
+          path: item.path,
+          scope: target.scope,
+          rowKey: target.rowKey,
+          fieldId: target.fieldId,
+        })
+      } else {
+        unmatched.push({ ...item, message })
+      }
+    }
+    issues = [...issues.filter((item) => item.code !== 'SERVER_VALIDATION'), ...matched]
+    emit()
+    return { matched: cloneRuntime(matched), unmatched }
+  }
   const session: DesignerRuntimeSession = {
     get document() {
       return cloneRuntime(document)
@@ -2498,7 +2636,9 @@ function createSession(
       return mode
     },
     adapters,
+    pickerProviders,
     adapterContext,
+    timeZone,
     limits,
     getSnapshot: snapshot,
     subscribe(listener) {
@@ -2553,7 +2693,27 @@ function createSession(
     getDraft: (draftId) => drafts.get(draftId)?.session,
     prepareSubmission,
     applyReceipt,
+    validate: runPublicValidation,
+    applyServerIssues,
+    clearServerIssues,
     reset,
+    print(request) {
+      assertUsable()
+      if (!options.print) {
+        return {
+          ok: false,
+          issues: [
+            { code: 'PRINT_UNAVAILABLE', message: '当前宿主未提供打印能力，打印已失败关闭' },
+          ],
+        }
+      }
+      try {
+        options.print(request)
+        return { ok: true, issues: [] }
+      } catch (error) {
+        return { ok: false, issues: [safeIssue(error)] }
+      }
+    },
     projectLegacySubmission,
     dispose() {
       if (status === 'DISPOSED') return
@@ -2562,6 +2722,7 @@ function createSession(
       requests.clear()
       for (const draftId of [...drafts.keys()]) cancelDraft(draftId)
       status = 'DISPOSED'
+      cachedSnapshot = undefined
       listeners.clear()
     },
   }
@@ -2629,6 +2790,22 @@ function intersectFieldMaps(
   )
 }
 
+function resolveAssignmentMappings(
+  field: DesignerField,
+): Array<{ sourceKey: string; targetFieldId: string }> {
+  if (field.componentType === 'data-dialog' || field.componentType === 'custom-data') {
+    return toDesignerFieldAssignments(
+      parseDesignerStructuredPickerBinding(field.configuration.picker).returnMappings,
+    )
+  }
+  if (field.componentType === 'form-reference' || field.componentType === 'process-reference') {
+    return toDesignerFieldAssignments(
+      parseDesignerReferenceLookupBinding(field.configuration.lookup).returnMappings,
+    )
+  }
+  return parseDesignerFieldAssignments(field.configuration.fieldMappings)
+}
+
 function indexFieldPlacements(document: {
   uiSchema: { root: DesignerLayoutNode[]; overlays: Array<{ root: DesignerLayoutNode[] }> }
 }): Map<string, string[][]> {
@@ -2641,7 +2818,13 @@ function indexFieldPlacements(document: {
         placements.set(node.fieldId, chains)
         continue
       }
-      for (const slot of node.slots) visit(slot.children, [...ancestors, node.id])
+      for (const slot of node.slots) {
+        const chain = [...ancestors, node.id]
+        if (node.componentType === 'tabs') {
+          chain.push(createDesignerSlotPlacementKey(node.id, slot.slotCode))
+        }
+        visit(slot.children, chain)
+      }
     }
   }
   visit(document.uiSchema.root, [])

@@ -120,10 +120,18 @@
             : '当前宿主未提供验证码 Adapter，挑战已失败关闭'
         }}</small>
       </div>
-      <div v-else-if="node.componentType === 'iframe'" class="designer-runtime-node__unavailable">
-        <strong>{{ textConfiguration('title') || '外部页面' }}</strong>
-        <small class="designer-runtime-node__help">静态 Core 不加载任意外部 URL</small>
-      </div>
+      <DesignerEmbeddedFrame
+        v-else-if="node.componentType === 'iframe'"
+        :title="textConfiguration('title')"
+        :resource-code="textConfiguration('resourceCode')"
+        :height="numberConfiguration('height') || 480"
+        :allow-forms="booleanConfiguration('allowForms')"
+        :allow-popups="booleanConfiguration('allowPopups')"
+        :allow-scripts="booleanConfiguration('allowScripts')"
+        :adapter="adapters?.embeddedResource"
+        :adapter-context="adapterContext"
+        @runtime-warning="(message) => emit('runtime-warning', message)"
+      />
       <ElTabs
         v-else-if="node.componentType === 'tabs'"
         v-model="activeSlot"
@@ -132,7 +140,7 @@
         :type="tabsType"
       >
         <ElTabPane
-          v-for="slot in node.slots"
+          v-for="slot in visibleTabSlots"
           :key="slot.id"
           :name="slot.slotCode"
           :label="slot.label"
@@ -383,7 +391,10 @@ import {
   designerContainerRadiusStyle,
   resolveDesignerContainerAppearance,
 } from '@daxiangme/form-core'
-import { createDesignerFieldFeedbackKey } from '@daxiangme/form-core'
+import {
+  createDesignerFieldFeedbackKey,
+  createDesignerSlotPlacementKey,
+} from '@daxiangme/form-core'
 import {
   isDesignerFieldDetailPresentation,
   isDesignerFieldUserWritable,
@@ -410,6 +421,7 @@ import DxFormBlockSubtable from '../form/controls/DxFormBlockSubtable.vue'
 import DxFormRowSubtable from '../form/controls/DxFormRowSubtable.vue'
 import DesignerDetailField from './DesignerDetailField.vue'
 import DesignerGridFlowRow from './DesignerGridFlowRow.vue'
+import DesignerEmbeddedFrame from './DesignerEmbeddedFrame.vue'
 import DesignerStaticControl from './DesignerStaticControl.vue'
 import { designerLayoutNodeOccupiesRuntimeGrid } from './runtime-grid'
 
@@ -604,21 +616,23 @@ const tabsType = computed(() => {
   const value = textConfiguration('tabsType')
   return ['card', 'border-card'].includes(value) ? (value as 'card' | 'border-card') : undefined
 })
+const visibleTabSlots = computed(() => {
+  if (props.node.nodeType !== 'CONTAINER' || props.node.componentType !== 'tabs') return []
+  return props.node.slots.filter((slot) => {
+    const key = createDesignerSlotPlacementKey(props.node.id, slot.slotCode)
+    return props.nodeStates?.[key]?.visible !== false
+  })
+})
 
 watchEffect(() => {
   if (props.node.nodeType !== 'CONTAINER' || props.node.componentType !== 'tabs') return
-  const currentIndex = props.node.slots.findIndex((slot) => slot.slotCode === activeSlot.value)
-  if (currentIndex >= 0) {
-    lastActiveSlotIndex.value = currentIndex
+  const visible = visibleTabSlots.value
+  if (visible.some((slot) => slot.slotCode === activeSlot.value)) {
+    lastActiveSlotIndex.value = visible.findIndex((slot) => slot.slotCode === activeSlot.value)
     return
   }
-  if (props.node.slots.length === 0) {
-    activeSlot.value = ''
-    lastActiveSlotIndex.value = 0
-    return
-  }
-  const fallbackIndex = Math.min(lastActiveSlotIndex.value, props.node.slots.length - 1)
-  activeSlot.value = props.node.slots[fallbackIndex]?.slotCode ?? ''
+  activeSlot.value = visible[0]?.slotCode ?? ''
+  lastActiveSlotIndex.value = 0
 })
 const subtableColumns = computed(() => {
   const columns = container.value
@@ -771,13 +785,13 @@ function cloneValue(value: unknown): unknown {
 <style scoped>
 .designer-runtime-node__unavailable {
   display: grid;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-runtime-node__help {
   display: block;
   width: 100%;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }
@@ -786,7 +800,7 @@ function cloneValue(value: unknown): unknown {
 .designer-runtime-node__error {
   display: block;
   width: 100%;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
   color: var(--el-color-warning);
   font-size: 12px;
 }
@@ -804,7 +818,7 @@ function cloneValue(value: unknown): unknown {
 }
 
 .designer-runtime-node__divider {
-  margin: var(--daxiang-form-space-3) 0;
+  margin: var(--dx-form-space-3) 0;
 }
 
 .designer-runtime-node__tabs {
@@ -816,11 +830,11 @@ function cloneValue(value: unknown): unknown {
 }
 
 .designer-runtime-node__tabs:not(.is-border-card) :deep(.el-tabs__content) {
-  padding-top: var(--daxiang-form-section-gap);
+  padding-top: var(--dx-form-section-gap);
 }
 
 .designer-runtime-node__tabs.is-detail :deep(.el-tabs__content) {
-  padding-top: var(--daxiang-form-space-1);
+  padding-top: var(--dx-form-space-1);
 }
 
 .designer-runtime-node__button {
@@ -841,26 +855,26 @@ function cloneValue(value: unknown): unknown {
   min-width: 0;
 }
 
-.designer-runtime-node__surface-host.daxiang-form-container-surface.is-surface-none,
+.designer-runtime-node__surface-host.dx-form-container-surface.is-surface-none,
 .designer-runtime-node__container {
   padding: 0;
 }
 
-.designer-runtime-node__surface-host.daxiang-form-container-surface:not(.is-surface-none) {
-  padding: var(--daxiang-form-space-3);
-  border-radius: var(--daxiang-form-container-radius);
+.designer-runtime-node__surface-host.dx-form-container-surface:not(.is-surface-none) {
+  padding: var(--dx-form-space-3);
+  border-radius: var(--dx-form-container-radius);
 }
 
-.designer-runtime-node__surface-host.daxiang-form-container-surface.is-surface-bordered {
+.designer-runtime-node__surface-host.dx-form-container-surface.is-surface-bordered {
   border: 1px solid var(--el-border-color-lighter);
 }
 
-.designer-runtime-node__surface-host.daxiang-form-container-surface.is-surface-shadow {
+.designer-runtime-node__surface-host.dx-form-container-surface.is-surface-shadow {
   background: var(--el-bg-color);
   box-shadow: var(--el-box-shadow-light);
 }
 
-.designer-runtime-node__surface-host.daxiang-form-container-surface.is-surface-filled {
+.designer-runtime-node__surface-host.dx-form-container-surface.is-surface-filled {
   background: var(--el-fill-color-light);
 }
 
@@ -869,6 +883,6 @@ function cloneValue(value: unknown): unknown {
   min-height: 36px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--daxiang-form-space-2);
+  margin-bottom: var(--dx-form-space-2);
 }
 </style>

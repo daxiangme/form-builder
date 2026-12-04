@@ -13,7 +13,7 @@ const DESIGNER_OVERLAY_MAX_HEIGHTS: Readonly<Record<DesignerOverlayMaxHeightPres
   COMPACT: '60vh',
   STANDARD: '72vh',
   SPACIOUS: '84vh',
-  VIEWPORT: 'calc(100vh - var(--daxiang-form-space-4) * 2)',
+  VIEWPORT: 'calc(100vh - var(--dx-form-space-4) * 2)',
 }
 
 /** 将稳定高度档位解析为公共弹窗能够消费的 CSS 最大高度。 */

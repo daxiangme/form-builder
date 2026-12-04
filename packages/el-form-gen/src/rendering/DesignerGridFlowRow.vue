@@ -4,7 +4,7 @@
       <ElCol
         v-if="item.kind === 'gap'"
         :span="item.span"
-        class="daxiang-form-grid-gap"
+        class="dx-form-grid-gap"
         aria-hidden="true"
       />
       <slot v-else :node="item.node" />

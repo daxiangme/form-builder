@@ -545,11 +545,11 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
   min-height: 0;
   flex: 1 1 0;
   flex-direction: column;
-  padding-block-start: var(--daxiang-form-space-2);
+  padding-block-start: var(--dx-form-space-2);
 }
 
 .designer-field-tree__search {
-  padding-inline: var(--daxiang-form-space-3);
+  padding-inline: var(--dx-form-space-3);
 }
 
 .designer-field-tree__summary {
@@ -557,7 +557,7 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
   min-height: 32px;
   align-items: center;
   justify-content: space-between;
-  padding: var(--daxiang-form-space-1) var(--daxiang-form-space-3);
+  padding: var(--dx-form-space-1) var(--dx-form-space-3);
   color: var(--el-text-color-secondary);
   font-size: 12px;
 }
@@ -565,12 +565,12 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 .designer-field-tree__scroll {
   min-height: 0;
   flex: 1 1 0;
-  padding: 0 var(--daxiang-form-space-2) var(--daxiang-form-space-3) var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-2) var(--dx-form-space-3) var(--dx-form-space-3);
   overflow: auto;
 }
 
 .designer-field-tree__group + .designer-field-tree__group {
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
 }
 
 .designer-field-tree__group-header {
@@ -584,13 +584,13 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
   display: grid;
   min-width: 0;
   align-items: center;
-  padding: var(--daxiang-form-space-1) 0;
+  padding: var(--dx-form-space-1) 0;
   color: var(--el-text-color-primary);
   background: transparent;
   border: 0;
   cursor: pointer;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
   text-align: left;
 }
 
@@ -622,13 +622,13 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 
 .designer-field-tree__source {
   display: flex;
-  padding: 0 var(--daxiang-form-space-2) var(--daxiang-form-space-1) 32px;
+  padding: 0 var(--dx-form-space-2) var(--dx-form-space-1) 32px;
   flex-wrap: wrap;
-  gap: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-1) var(--dx-form-space-2);
 }
 
 .designer-field-tree__group-body {
-  padding-inline-start: var(--daxiang-form-space-2);
+  padding-inline-start: var(--dx-form-space-2);
 }
 
 .designer-field-tree__item {
@@ -636,14 +636,14 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
   width: 100%;
   min-height: 40px;
   align-items: center;
-  padding: var(--daxiang-form-space-1) var(--daxiang-form-space-2);
+  padding: var(--dx-form-space-1) var(--dx-form-space-2);
   color: var(--el-text-color-regular);
   background: transparent;
   border: 0;
   border-radius: var(--el-border-radius-base);
   cursor: pointer;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
   text-align: left;
 }
 
@@ -687,7 +687,7 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 }
 
 .designer-field-tree__trailing {
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-field-tree__actions {
@@ -711,7 +711,7 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 }
 
 .designer-field-tree__generator-group {
-  padding: var(--daxiang-form-space-3) 0;
+  padding: var(--dx-form-space-3) 0;
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
@@ -719,14 +719,14 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) auto minmax(220px, auto);
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-field-tree__generator-identity,
 .designer-field-tree__generator-relation {
   display: flex;
   align-items: center;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 
 .designer-field-tree__generator-relation {
@@ -739,9 +739,9 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 
 .designer-field-tree__generator-fields {
   display: grid;
-  padding-top: var(--daxiang-form-space-2);
+  padding-top: var(--dx-form-space-2);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--daxiang-form-space-1) var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-1) var(--dx-form-space-3);
 }
 
 .designer-field-tree__generator-fields :deep(.el-checkbox) {
@@ -750,6 +750,6 @@ function semanticTypeLabel(type: DesignerSemanticType): string {
 }
 
 .designer-field-tree__generator-fields small {
-  margin-left: var(--daxiang-form-space-1);
+  margin-left: var(--dx-form-space-1);
 }
 </style>

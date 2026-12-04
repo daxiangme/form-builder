@@ -79,13 +79,13 @@ function normalizeOptions(source: unknown): DesignerOption[] {
 .designer-options-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-options-editor__row {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-1);
+  gap: var(--dx-form-space-1);
 }
 </style>

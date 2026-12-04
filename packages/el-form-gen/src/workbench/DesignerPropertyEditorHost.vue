@@ -181,9 +181,32 @@
       <small v-if="urlError" class="designer-property-editor__error">{{ urlError }}</small>
     </template>
     <template v-else-if="editor.type === 'RESOURCE_REFERENCE'">
-      <ElInput :model-value="stringValue" disabled :placeholder="`尚未选择${resourceLabel}`" />
-      <small class="designer-property-editor__availability">{{ editor.unavailableReason }}</small>
+      <DesignerCatalogReferenceSelect
+        :model-value="stringValue"
+        :catalogs="catalogs"
+        :resource-type="editor.resourceType"
+        :placeholder="`选择${resourceLabel}`"
+        :empty-reason="editor.unavailableReason"
+        @update:model-value="emitValue"
+      />
     </template>
+    <DesignerStructuredPickerEditor
+      v-else-if="editor.type === 'STRUCTURED_PICKER'"
+      :model-value="modelValue"
+      :catalogs="catalogs"
+      :picker-providers="pickerProviders"
+      :field-candidates="fieldCandidates"
+      @update:model-value="emitValue"
+    />
+    <DesignerReferenceLookupEditor
+      v-else-if="editor.type === 'REFERENCE_LOOKUP'"
+      :model-value="modelValue"
+      :catalogs="catalogs"
+      :picker-providers="pickerProviders"
+      :field-candidates="fieldCandidates"
+      :resource-type="componentType === 'process-reference' ? 'PROCESS' : 'FORM'"
+      @update:model-value="emitValue"
+    />
     <ElSelect
       v-else-if="editor.type === 'GRID_SPAN' || editor.type === 'GRID_OFFSET'"
       :model-value="primitiveValue"
@@ -213,9 +236,13 @@ import {
   numberOptions,
   parseDesignerRadiusInput,
 } from '@daxiangme/form-core'
+import type { FormDesignerCatalogs, FormPickerProviderMap } from '@daxiangme/form-core'
 import DesignerOptionsEditor from './DesignerOptionsEditor.vue'
 import DesignerResultKeysEditor from './DesignerResultKeysEditor.vue'
 import DesignerFieldAssignmentsEditor from './DesignerFieldAssignmentsEditor.vue'
+import DesignerCatalogReferenceSelect from './DesignerCatalogReferenceSelect.vue'
+import DesignerStructuredPickerEditor from './DesignerStructuredPickerEditor.vue'
+import DesignerReferenceLookupEditor from './DesignerReferenceLookupEditor.vue'
 
 defineOptions({ name: 'DesignerPropertyEditorHost' })
 
@@ -225,6 +252,10 @@ const props = withDefaults(
     modelValue: unknown
     configuration?: Readonly<Record<string, unknown>>
     fieldCandidates?: Array<{ id: string; label: string }>
+    catalogs?: FormDesignerCatalogs
+    /** 宿主注册的数据选择器，供选择类编辑器预读列定义。 */
+    pickerProviders?: FormPickerProviderMap
+    componentType?: string
   }>(),
   {
     configuration: () => ({}),
@@ -330,6 +361,11 @@ const resourceLabel = computed(() => {
     PROCESS: '流程',
     FORM: '表单',
     ASSET_POLICY: '文件策略',
+    OPTION_SOURCE: '选择器',
+    RESOURCE: '资源',
+    PRINT_TEMPLATE: '打印模板',
+    HOST_ACTION: '宿主动作',
+    IFRAME: '受控页面',
   }[currentEditor.resourceType]
 })
 
@@ -447,7 +483,7 @@ function finiteInteger(value: unknown, fallback: number): number {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-property-editor__unit-control > span,
@@ -459,7 +495,7 @@ function finiteInteger(value: unknown, fallback: number): number {
 .designer-property-editor__availability,
 .designer-property-editor__error {
   display: block;
-  margin-top: var(--daxiang-form-space-1);
+  margin-top: var(--dx-form-space-1);
 }
 
 .designer-property-editor__error {

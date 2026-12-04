@@ -244,11 +244,11 @@ function handleMoreCommand(command: string | number | object): void {
   min-height: 54px;
   flex: 0 0 auto;
   align-items: center;
-  padding: 0 var(--daxiang-form-space-3);
+  padding: 0 var(--dx-form-space-3);
   background: var(--el-bg-color);
   border-bottom: 1px solid var(--el-border-color-lighter);
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--daxiang-form-space-3);
+  gap: var(--dx-form-space-3);
 }
 
 .designer-command-bar.is-density-compact {
@@ -273,7 +273,7 @@ function handleMoreCommand(command: string | number | object): void {
 
 .designer-command-bar__tools {
   justify-content: center;
-  gap: var(--daxiang-form-space-2);
+  gap: var(--dx-form-space-2);
 }
 
 .designer-command-bar__actions {

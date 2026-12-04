@@ -46,7 +46,7 @@ defineProps<{ placement: 'BEFORE' | 'AFTER' }>()
   position: absolute;
   top: 50%;
   left: 50%;
-  padding: 0 var(--daxiang-form-space-1);
+  padding: 0 var(--dx-form-space-1);
   background: var(--el-bg-color);
   font-size: 11px;
   line-height: 18px;

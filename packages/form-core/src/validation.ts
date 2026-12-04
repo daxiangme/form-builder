@@ -4,6 +4,7 @@ import {
   evaluateDesignerExpression,
   resolveDesignerFieldEvaluationOrder,
 } from './expression'
+import { toFormTemporalComparable } from './temporal-value'
 import type {
   DesignerDocument,
   DesignerExpression,
@@ -93,7 +94,61 @@ export function resolveDesignerNodeState(
       ? rule.valueWhenTrue
       : (rule.valueWhenFalse ?? !rule.valueWhenTrue)
   }
+  if (visible && node.componentType === 'tabs') {
+    const anySlotVisible = node.slots.some(
+      (slot) => resolveDesignerSlotState(slot, runtime).visible,
+    )
+    if (!anySlotVisible) visible = false
+  }
   return { visible }
+}
+
+/**
+ * 计算标签页等具名插槽的显示状态。
+ *
+ * 与容器条件显隐同构；全部页签隐藏时由 `resolveDesignerNodeState` 把 tabs 容器视为隐藏。
+ *
+ * @param slot 命名插槽
+ * @param runtime 当前表达式上下文
+ * @returns 插槽是否可见
+ */
+export function resolveDesignerSlotState(
+  slot: {
+    behavior?: {
+      stateRules: Array<{
+        target: string
+        condition: import('./types').DesignerExpression
+        valueWhenTrue: boolean
+        valueWhenFalse?: boolean
+      }>
+    }
+  },
+  runtime: DesignerExpressionRuntimeContext,
+): DesignerResolvedNodeState {
+  let visible = true
+  for (const rule of slot.behavior?.stateRules ?? []) {
+    if (rule.target !== 'VISIBLE') continue
+    visible = evaluateDesignerCondition(rule.condition, runtime)
+      ? rule.valueWhenTrue
+      : (rule.valueWhenFalse ?? !rule.valueWhenTrue)
+  }
+  return { visible }
+}
+
+/** 字段放置链中表示某个标签页插槽的稳定键。 */
+export function createDesignerSlotPlacementKey(containerId: string, slotCode: string): string {
+  return `slot:${containerId}:${slotCode}`
+}
+
+/** 解析插槽放置键；非插槽键返回空。 */
+export function parseDesignerSlotPlacementKey(
+  key: string,
+): { containerId: string; slotCode: string } | undefined {
+  if (!key.startsWith('slot:')) return undefined
+  const rest = key.slice('slot:'.length)
+  const separator = rest.indexOf(':')
+  if (separator <= 0) return undefined
+  return { containerId: rest.slice(0, separator), slotCode: rest.slice(separator + 1) }
 }
 
 /** 按依赖拓扑执行字段计算与联动，并直接更新当前运行值副本。 */
@@ -364,12 +419,12 @@ async function validateRule(
     if (!new RegExp(pattern).test(String(value))) return '输入内容格式不正确'
   }
   if (rule.type === 'DATE') {
-    const timestamp = Date.parse(String(value))
-    if (!Number.isFinite(timestamp)) return '日期格式不正确'
-    const minimum = Date.parse(String(configuration.minimum ?? ''))
-    const maximum = Date.parse(String(configuration.maximum ?? ''))
-    if (Number.isFinite(minimum) && timestamp < minimum) return '日期早于允许范围'
-    if (Number.isFinite(maximum) && timestamp > maximum) return '日期晚于允许范围'
+    const timestamp = toFormTemporalComparable(value)
+    if (timestamp === undefined) return '日期格式不正确'
+    const minimum = toFormTemporalComparable(configuration.minimum)
+    const maximum = toFormTemporalComparable(configuration.maximum)
+    if (minimum !== undefined && timestamp < minimum) return '日期早于允许范围'
+    if (maximum !== undefined && timestamp > maximum) return '日期晚于允许范围'
   }
   if (rule.type === 'SELECTION') {
     const count = Array.isArray(value) ? value.length : 1
