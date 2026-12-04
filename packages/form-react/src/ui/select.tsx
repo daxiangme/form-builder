@@ -58,7 +58,7 @@ export function SelectContent({
         sideOffset={4}
         collisionPadding={12}
         className={cn(
-          'dxf-animate-popover dxf:pointer-events-auto dxf:relative dxf:z-[60] dxf:max-h-[min(18rem,var(--radix-select-content-available-height))] dxf:min-w-[8rem] dxf:overflow-hidden dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover',
+          'dx-form-portal dxf-animate-popover dxf:pointer-events-auto dxf:relative dxf:z-[60] dxf:max-h-[min(18rem,var(--radix-select-content-available-height))] dxf:min-w-[8rem] dxf:overflow-hidden dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover',
           position === 'popper' && 'dxf:min-w-[var(--radix-select-trigger-width)]',
           className,
         )}

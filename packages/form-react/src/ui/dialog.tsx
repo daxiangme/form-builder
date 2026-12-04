@@ -52,14 +52,14 @@ export function DialogContent({
     <DialogPrimitive.Portal container={getPortalContainer() ?? undefined}>
       <DialogPrimitive.Overlay
         data-slot="dialog-overlay"
-        className="dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-50 dxf:bg-black/30"
+        className="dx-form-portal dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-50 dxf:bg-black/30"
       />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-size={size}
         style={mergedStyle}
         className={cn(
-          'dxf-dialog-content dxf-animate-dialog dxf:fixed dxf:top-1/2 dxf:left-1/2 dxf:z-50 dxf:flex dxf:-translate-x-1/2 dxf:-translate-y-1/2 dxf:flex-col dxf:overflow-hidden dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover dxf:outline-none',
+          'dx-form-portal dxf-dialog-content dxf-animate-dialog dxf:fixed dxf:top-1/2 dxf:left-1/2 dxf:z-50 dxf:flex dxf:-translate-x-1/2 dxf:-translate-y-1/2 dxf:flex-col dxf:overflow-hidden dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover dxf:outline-none',
           className,
         )}
         {...props}

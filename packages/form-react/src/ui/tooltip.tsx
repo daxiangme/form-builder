@@ -36,7 +36,7 @@ export function TooltipContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          'dxf-animate-popover dxf:pointer-events-none dxf:z-[60] dxf:max-w-xs dxf:rounded-[8px] dxf:bg-foreground dxf:px-2.5 dxf:py-1 dxf:text-caption dxf:text-background dxf:shadow-popover',
+          'dx-form-portal dxf-animate-popover dxf:pointer-events-none dxf:z-[60] dxf:max-w-xs dxf:rounded-[8px] dxf:bg-foreground dxf:px-2.5 dxf:py-1 dxf:text-caption dxf:text-background dxf:shadow-popover',
           className,
         )}
         {...props}

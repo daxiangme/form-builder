@@ -1,6 +1,6 @@
 {
   "name": "@daxiangme/form-react",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "React 19 + shadcn/ui (radix-nova) 可视化表单设计器与运行渲染器",
   "type": "module",
   "license": "MIT",

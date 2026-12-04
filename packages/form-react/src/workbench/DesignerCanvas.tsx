@@ -280,6 +280,8 @@ function SortableCanvasNode({
     <div
       ref={setNodeRef}
       data-dxf-canvas-node={node.id}
+      tabIndex={0}
+      aria-selected={selected}
       style={{
         gridColumn: `span ${span} / span ${span}`,
       }}
@@ -287,9 +289,18 @@ function SortableCanvasNode({
         event.stopPropagation()
         onSelectNode(node.id)
       }}
-      {...(isFieldNode ? { ...listeners, ...attributes } : undefined)}
+      onKeyDown={(event) => {
+        // 仅当焦点位于节点卡片自身时处理 Enter/Space 选中，避免拦截内部操作按钮的键盘事件
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          event.stopPropagation()
+          onSelectNode(node.id)
+        }
+      }}
+      onPointerDown={isFieldNode ? (event) => listeners?.onPointerDown?.(event) : undefined}
       className={cn(
-        'dxf:group/node dxf:relative dxf:min-w-0 dxf:rounded-control dxf:border dxf:p-3 dxf:transition-colors dxf:duration-(--dx-form-duration-feedback)',
+        'dxf:group/node dxf:relative dxf:min-w-0 dxf:rounded-control dxf:border dxf:p-3 dxf:outline-none dxf:transition-colors dxf:duration-(--dx-form-duration-feedback) dxf:focus-visible:ring-2 dxf:focus-visible:ring-ring',
         isFieldNode && !isDragging && 'dxf:cursor-grab',
         isDragging
           ? 'dxf:border-dashed dxf:border-primary/60 dxf:bg-selected/20'
@@ -319,7 +330,9 @@ function SortableCanvasNode({
         <div
           className={cn(
             'dxf:pointer-events-none dxf:absolute dxf:inset-x-2 dxf:-top-3 dxf:z-10 dxf:flex dxf:items-center dxf:justify-between dxf:gap-1 dxf:text-caption dxf:transition-opacity dxf:duration-(--dx-form-duration-feedback)',
-            selected ? 'dxf:opacity-100' : 'dxf:opacity-0 dxf:group-hover/node:opacity-100',
+            selected
+              ? 'dxf:opacity-100'
+              : 'dxf:opacity-0 dxf:group-hover/node:opacity-100 dxf:group-focus-within/node:opacity-100',
           )}
         >
           <div className="dxf:pointer-events-auto dxf:flex dxf:items-center dxf:gap-1 dxf:rounded-full dxf:border dxf:border-border dxf:bg-background dxf:px-1.5 dxf:py-0.5 dxf:shadow-raised">
@@ -333,8 +346,13 @@ function SortableCanvasNode({
                 aria-label={formatFormMessage(messages.canvasDragSortLabel, {
                   name: field?.label ?? registration?.name ?? node.id,
                 })}
-                className="dxf:inline-flex dxf:size-4 dxf:cursor-grab dxf:items-center dxf:justify-center dxf:rounded dxf:text-muted-foreground dxf:hover:bg-hover dxf:hover:text-foreground"
-                {...(!isFieldNode ? { ...listeners, ...attributes } : undefined)}
+                className="dxf:inline-flex dxf:size-4 dxf:cursor-grab dxf:items-center dxf:justify-center dxf:rounded dxf:text-muted-foreground dxf:outline-none dxf:hover:bg-hover dxf:hover:text-foreground dxf:focus-visible:ring-2 dxf:focus-visible:ring-ring"
+                {...listeners}
+                {...attributes}
+                onPointerDown={(event) => {
+                  event.stopPropagation()
+                  listeners?.onPointerDown?.(event)
+                }}
               >
                 <FormIcon icon="ri:draggable" className="dxf:size-3.5" />
               </button>
@@ -900,15 +918,25 @@ function RowSubtableDesignColumn({
     <div
       ref={setNodeRef}
       data-dxf-canvas-node={node.id}
+      tabIndex={0}
+      aria-selected={selected}
       style={customWidth ? { width: `${customWidth}px` } : undefined}
       onClick={(event) => {
         event.stopPropagation()
         onSelect()
       }}
-      {...listeners}
-      {...attributes}
+      onKeyDown={(event) => {
+        // 仅当焦点位于子表列卡片自身时响应 Enter/Space 选中，拖拽手柄与列操作按钮独立响应键盘
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          event.stopPropagation()
+          onSelect()
+        }
+      }}
+      onPointerDown={(event) => listeners?.onPointerDown?.(event)}
       className={cn(
-        'dxf:group/col dxf:relative dxf:flex dxf:cursor-grab dxf:flex-col dxf:border-r dxf:border-border dxf:transition-colors',
+        'dxf:group/col dxf:relative dxf:flex dxf:cursor-grab dxf:flex-col dxf:border-r dxf:border-border dxf:outline-none dxf:transition-colors dxf:focus-visible:ring-2 dxf:focus-visible:ring-ring dxf:focus-visible:ring-inset',
         !customWidth && 'dxf:min-w-[180px] dxf:flex-1',
         selected && 'dxf:z-[2] dxf:bg-selected/25 dxf:ring-2 dxf:ring-primary dxf:ring-inset',
         isDragging && 'dxf:opacity-35',
@@ -923,11 +951,34 @@ function RowSubtableDesignColumn({
         <div
           className={cn(
             'dxf:flex dxf:shrink-0 dxf:items-center dxf:gap-0.5 dxf:transition-opacity',
-            selected ? 'dxf:opacity-100' : 'dxf:opacity-0 dxf:group-hover/col:opacity-100',
+            selected
+              ? 'dxf:opacity-100'
+              : 'dxf:opacity-0 dxf:group-hover/col:opacity-100 dxf:group-focus-within/col:opacity-100',
           )}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
+          <FormTooltip
+            content={formatFormMessage(messages.canvasDragSortLabel, {
+              name: field?.label ?? node.id,
+            })}
+          >
+            <button
+              type="button"
+              aria-label={formatFormMessage(messages.canvasDragSortLabel, {
+                name: field?.label ?? node.id,
+              })}
+              className="dxf:inline-flex dxf:size-5 dxf:cursor-grab dxf:items-center dxf:justify-center dxf:rounded dxf:text-muted-foreground dxf:outline-none dxf:hover:bg-hover dxf:hover:text-foreground dxf:focus-visible:ring-2 dxf:focus-visible:ring-ring"
+              {...listeners}
+              {...attributes}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                listeners?.onPointerDown?.(event)
+              }}
+            >
+              <FormIcon icon="ri:draggable" className="dxf:size-3.5" />
+            </button>
+          </FormTooltip>
           <FormTooltip content={messages.moveUp}>
             <Button
               size="icon-xs"

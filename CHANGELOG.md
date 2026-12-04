@@ -1,6 +1,22 @@
 # 版本日志
 
-四个发布包 `@daxiangme/form-core`、`@daxiangme/form-adapter`、`el-form-gen`、`@daxiangme/form-react` 使用同一版本号。Vue 应用升级 `el-form-gen` 即可，React 19 应用安装 `@daxiangme/form-react`，core 会作为传递依赖同步跟进。
+四个发布包 `@daxiangme/form-core`、`@daxiangme/form-adapter`、`el-form-gen`、`@daxiangme/form-react` 主次版本保持一致；仅影响单一 React 包的补丁可单独发布 `@daxiangme/form-react` 修订版。Vue 应用升级 `el-form-gen` 即可，React 19 应用安装 `@daxiangme/form-react`，core 会作为传递依赖同步跟进。
+
+## 0.7.1
+
+发布日期：2026-12-04（仅 `@daxiangme/form-react` 补丁发布；`@daxiangme/form-core`、`@daxiangme/form-adapter`、`el-form-gen` 保持 `0.7.0`）
+
+### 如何升级 / 安装
+
+```bash
+pnpm add @daxiangme/form-react@0.7.1
+```
+
+### 修复
+
+- **修复传入 `portalContainer` 时弹层丢失样式作用域**：为 `Select`、`Popover`、`Dialog`、`Sheet`、`AlertDialog`、`DropdownMenu`、`Tooltip` 全部 7 个 Radix Portal 组件的 `*Content` 与 `*Overlay` 显式添加 `dx-form-portal` 类，确保宿主传入自定义弹层挂载容器时仍完整继承 `--dx-form-*` 变量、明暗主题、圆角与阴影。
+- **修复设计器顶栏 `headerLeading` 插槽宿主组件边框污染**：在 `FormDesigner` 渲染 `headerLeading` 插槽时外层包裹 `data-dxf-host-slot=""`，并在 `styles/theme.css` 中将 `.dx-form *` 边框重置与按钮指针规则排除 `[data-dxf-host-slot]` 及其后代，避免 `@layer dx-form` 覆盖宿主插槽按钮的 `border-color`。
+- **修复设计器画布节点卡片键盘选中与拖拽冲突**：`DesignerCanvas` 中 `SortableCanvasNode` 与 `SortableSubtableColumn` 卡片保留 `tabIndex={0}`、`aria-selected`、鼠标全卡片拖拽与直接按 `Enter`/`Space` 选中（并经 `group-focus-within` 显示焦点环与操作条），将 `@dnd-kit` 拖拽 `listeners`/`attributes` 独立绑定至拖拽手柄按钮，实现键盘选中编辑与键盘拖拽排序互不冲突。
 
 ## 0.7.0
 

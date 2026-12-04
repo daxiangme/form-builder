@@ -34,13 +34,13 @@ export function SheetContent({
 
   return (
     <DialogPrimitive.Portal container={getPortalContainer() ?? undefined}>
-      <DialogPrimitive.Overlay className="dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-50 dxf:bg-black/30" />
+      <DialogPrimitive.Overlay className="dx-form-portal dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-50 dxf:bg-black/30" />
       <DialogPrimitive.Content
         data-slot="sheet-content"
         data-size={size}
         style={mergedStyle}
         className={cn(
-          'dxf-sheet-content dxf-animate-sheet-right dxf:fixed dxf:inset-y-0 dxf:right-0 dxf:z-50 dxf:flex dxf:flex-col dxf:border-l dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover dxf:outline-none',
+          'dx-form-portal dxf-sheet-content dxf-animate-sheet-right dxf:fixed dxf:inset-y-0 dxf:right-0 dxf:z-50 dxf:flex dxf:flex-col dxf:border-l dxf:border-border dxf:bg-popover dxf:text-foreground dxf:shadow-popover dxf:outline-none',
           className,
         )}
         {...props}

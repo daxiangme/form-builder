@@ -29,7 +29,7 @@ export function DropdownMenuContent({
         collisionPadding={12}
         align={align}
         className={cn(
-          'dxf-animate-popover dxf:pointer-events-auto dxf:z-[60] dxf:min-w-36 dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-1 dxf:text-foreground dxf:shadow-popover dxf:outline-none',
+          'dx-form-portal dxf-animate-popover dxf:pointer-events-auto dxf:z-[60] dxf:min-w-36 dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-1 dxf:text-foreground dxf:shadow-popover dxf:outline-none',
           className,
         )}
         {...props}

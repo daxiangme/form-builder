@@ -162,9 +162,9 @@
     }
   }
 
-  .dx-form *,
-  .dx-form *::before,
-  .dx-form *::after,
+  .dx-form :not([data-dxf-host-slot], [data-dxf-host-slot] *),
+  .dx-form :not([data-dxf-host-slot], [data-dxf-host-slot] *)::before,
+  .dx-form :not([data-dxf-host-slot], [data-dxf-host-slot] *)::after,
   .dx-form-portal *,
   .dx-form-portal *::before,
   .dx-form-portal *::after {
@@ -172,15 +172,15 @@
     border-color: var(--dx-form-border);
   }
 
-  .dx-form button:not(:disabled),
-  .dx-form [role='button']:not([aria-disabled='true']),
+  .dx-form button:not(:disabled):not([data-dxf-host-slot] *),
+  .dx-form [role='button']:not([aria-disabled='true']):not([data-dxf-host-slot] *),
   .dx-form-portal button:not(:disabled),
   .dx-form-portal [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
   }
 
-  .dx-form button:disabled,
-  .dx-form [role='button'][aria-disabled='true'],
+  .dx-form button:disabled:not([data-dxf-host-slot] *),
+  .dx-form [role='button'][aria-disabled='true']:not([data-dxf-host-slot] *),
   .dx-form-portal button:disabled,
   .dx-form-portal [role='button'][aria-disabled='true'] {
     cursor: not-allowed;

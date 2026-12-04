@@ -31,7 +31,7 @@ export function PopoverContent({
         collisionPadding={collisionPadding}
         avoidCollisions
         className={cn(
-          'dxf-animate-popover dxf:pointer-events-auto dxf:z-[60] dxf:max-h-[min(440px,var(--radix-popover-content-available-height))] dxf:overflow-y-auto dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-3 dxf:text-foreground dxf:shadow-popover dxf:outline-none',
+          'dx-form-portal dxf-animate-popover dxf:pointer-events-auto dxf:z-[60] dxf:max-h-[min(440px,var(--radix-popover-content-available-height))] dxf:overflow-y-auto dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-3 dxf:text-foreground dxf:shadow-popover dxf:outline-none',
           className,
         )}
         {...props}

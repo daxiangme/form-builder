@@ -40,13 +40,13 @@ export function ConfirmAlertDialog({
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialogPrimitive.Portal container={getPortalContainer() ?? undefined}>
-        <AlertDialogPrimitive.Overlay className="dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-[70] dxf:bg-black/30" />
+        <AlertDialogPrimitive.Overlay className="dx-form-portal dxf-animate-fade-in dxf:fixed dxf:inset-0 dxf:z-[70] dxf:bg-black/30" />
         <AlertDialogPrimitive.Content
           onOpenAutoFocus={(event) => {
             event.preventDefault()
             cancelRef.current?.focus()
           }}
-          className="dxf-animate-dialog dxf:fixed dxf:top-1/2 dxf:left-1/2 dxf:z-[70] dxf:w-[min(384px,calc(100vw-32px))] dxf:-translate-x-1/2 dxf:-translate-y-1/2 dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-5 dxf:text-foreground dxf:shadow-popover dxf:outline-none"
+          className="dx-form-portal dxf-animate-dialog dxf:fixed dxf:top-1/2 dxf:left-1/2 dxf:z-[70] dxf:w-[min(384px,calc(100vw-32px))] dxf:-translate-x-1/2 dxf:-translate-y-1/2 dxf:rounded-popover dxf:border dxf:border-border dxf:bg-popover dxf:p-5 dxf:text-foreground dxf:shadow-popover dxf:outline-none"
         >
           <AlertDialogPrimitive.Title className="dxf:text-title dxf:font-semibold">
             {title}

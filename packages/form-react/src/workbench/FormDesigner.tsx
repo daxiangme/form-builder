@@ -712,18 +712,18 @@ function FormDesignerInner({
         data-slot="designer-header"
         className="dxf:flex dxf:h-12 dxf:shrink-0 dxf:items-center dxf:justify-between dxf:gap-3 dxf:border-b dxf:border-border dxf:bg-background dxf:px-3"
       >
-        <div className="dxf:flex dxf:min-w-0 dxf:items-center dxf:gap-2">
-          {headerLeading ? (
-            headerLeading({ documentName: document.name, dirty: snapshot.dirty })
-          ) : (
-            <div className="dxf:flex dxf:min-w-0 dxf:items-center dxf:gap-2">
-              <span className="dxf:truncate dxf:text-body dxf:font-semibold">
-                {document.name || messages.unnamedForm}
-              </span>
-              {snapshot.dirty ? <Badge variant="warning">{messages.unsaved}</Badge> : null}
-            </div>
-          )}
-        </div>
+        {headerLeading ? (
+          <div data-dxf-host-slot="" className="dxf:flex dxf:min-w-0 dxf:items-center dxf:gap-2">
+            {headerLeading({ documentName: document.name, dirty: snapshot.dirty })}
+          </div>
+        ) : (
+          <div className="dxf:flex dxf:min-w-0 dxf:items-center dxf:gap-2">
+            <span className="dxf:truncate dxf:text-body dxf:font-semibold">
+              {document.name || messages.unnamedForm}
+            </span>
+            {snapshot.dirty ? <Badge variant="warning">{messages.unsaved}</Badge> : null}
+          </div>
+        )}
 
         {/* 中央视口与辅助工具 */}
         <div className="dxf:flex dxf:items-center dxf:gap-2">
